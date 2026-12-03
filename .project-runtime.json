@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "language": "Python",
+  "frontend": [
+    "HTML",
+    "CSS",
+    "JavaScript"
+  ],
+  "project_shape": "fullstack",
+  "source_extensions": [
+    ".py",
+    ".html",
+    ".js",
+    ".css"
+  ],
+  "build_command": "python3 -m compileall -q reelcrossing",
+  "run_command": "python3 -m reelcrossing",
+  "testing": "deferred",
+  "workflow_checks": [
+    {
+      "workflow_id": "workspace",
+      "command": "python3 examples/desk_walk.py workspace"
+    },
+    {
+      "workflow_id": "intake",
+      "command": "python3 examples/desk_walk.py intake"
+    },
+    {
+      "workflow_id": "queue",
+      "command": "python3 examples/desk_walk.py queue"
+    },
+    {
+      "workflow_id": "offer",
+      "command": "python3 examples/desk_walk.py offer"
+    },
+    {
+      "workflow_id": "assign",
+      "command": "python3 examples/desk_walk.py assign"
+    },
+    {
+      "workflow_id": "settle",
+      "command": "python3 examples/desk_walk.py settle"
+    },
+    {
+      "workflow_id": "faults",
+      "command": "python3 examples/desk_walk.py faults"
+    },
+    {
+      "workflow_id": "download",
+      "command": "python3 examples/desk_walk.py download"
+    },
+    {
+      "workflow_id": "withdraw",
+      "command": "python3 examples/desk_walk.py withdraw"
+    },
+    {
+      "workflow_id": "cartridge",
+      "command": "python3 examples/desk_walk.py cartridge"
+    },
+    {
+      "workflow_id": "budget",
+      "command": "python3 examples/desk_walk.py budget"
+    },
+    {
+      "workflow_id": "recovery",
+      "command": "python3 examples/desk_walk.py recovery"
+    }
+  ]
+}

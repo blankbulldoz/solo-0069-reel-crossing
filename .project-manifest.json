@@ -1,0 +1,340 @@
+{
+  "schema_version": 1,
+  "project_shape": "fullstack",
+  "modules": [
+    {
+      "id": "web",
+      "responsibility": "浏览器与 HTTP 入口",
+      "source_paths": [
+        "reelcrossing/web/http.py",
+        "reelcrossing/web/routes.py"
+      ]
+    },
+    {
+      "id": "application",
+      "responsibility": "操作事务和版本检查",
+      "source_paths": [
+        "reelcrossing/application.py"
+      ]
+    },
+    {
+      "id": "persistence",
+      "responsibility": "持久化连接、索引和关系约束",
+      "source_paths": [
+        "reelcrossing/store.py",
+        "reelcrossing/schema.py"
+      ]
+    },
+    {
+      "id": "catalog",
+      "responsibility": "演练导入、卷对象目录和坐标检查",
+      "source_paths": [
+        "reelcrossing/library/intake.py",
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/spans.py"
+      ]
+    },
+    {
+      "id": "media",
+      "responsibility": "卷架归属、驱动状态与介质读取",
+      "source_paths": [
+        "reelcrossing/library/media.py",
+        "reelcrossing/library/drives.py",
+        "reelcrossing/library/reels.py",
+        "reelcrossing/library/stock.py"
+      ]
+    },
+    {
+      "id": "queue",
+      "responsibility": "取回入队、查询与状态迁移",
+      "source_paths": [
+        "reelcrossing/recall/requests.py"
+      ]
+    },
+    {
+      "id": "planning",
+      "responsibility": "机械成本与驱动资格计算",
+      "source_paths": [
+        "reelcrossing/recall/motion.py",
+        "reelcrossing/recall/offers.py"
+      ]
+    },
+    {
+      "id": "execution",
+      "responsibility": "在途动作、完成归集和逻辑时钟",
+      "source_paths": [
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/clock.py"
+      ]
+    },
+    {
+      "id": "staging",
+      "responsibility": "暂存计量、字节发布与释放",
+      "source_paths": [
+        "reelcrossing/recall/staging.py"
+      ]
+    },
+    {
+      "id": "view",
+      "responsibility": "演练读模型及操作记录",
+      "source_paths": [
+        "reelcrossing/projection.py",
+        "reelcrossing/journal.py"
+      ]
+    }
+  ],
+  "workflows": [
+    {
+      "id": "workspace",
+      "name": "演练工作台",
+      "entry": "GET /reel/",
+      "steps": [
+        "加载页面",
+        "读取演练列表和当前投影"
+      ],
+      "success": "演练、驱动和事件从当前演练读取",
+      "failure": "未知演练返回 404",
+      "module_ids": [
+        "web",
+        "application",
+        "view",
+        "persistence"
+      ],
+      "verification": "python3 examples/desk_walk.py workspace"
+    },
+    {
+      "id": "intake",
+      "name": "导入卷库",
+      "entry": "POST /reel/api/runs",
+      "steps": [
+        "解析并核对卷与目录",
+        "整体建库"
+      ],
+      "success": "相邻对象可导入且保留卷尾",
+      "failure": "重叠目录或错误边界拒绝",
+      "module_ids": [
+        "web",
+        "application",
+        "catalog",
+        "media",
+        "persistence",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py intake"
+    },
+    {
+      "id": "queue",
+      "name": "提交对象取回",
+      "entry": "POST /reel/api/runs/<run>/queue",
+      "steps": [
+        "解析对象和截止刻",
+        "按稳定顺序显示请求"
+      ],
+      "success": "请求排队且优先级保留",
+      "failure": "未知对象、过期时限与活跃重复被拒绝",
+      "module_ids": [
+        "web",
+        "application",
+        "catalog",
+        "queue",
+        "persistence",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py queue"
+    },
+    {
+      "id": "offer",
+      "name": "查看驱动候选",
+      "entry": "GET /reel/api/runs/<run>/recalls/<recall>/offers",
+      "steps": [
+        "读取修订与带头",
+        "计算成本和阻塞"
+      ],
+      "success": "方向成本与目标刻分别可见",
+      "failure": "忙驱动及已占卷不会成为可用候选",
+      "module_ids": [
+        "web",
+        "application",
+        "queue",
+        "planning",
+        "media",
+        "staging"
+      ],
+      "verification": "python3 examples/desk_walk.py offer"
+    },
+    {
+      "id": "assign",
+      "name": "提交候选并预留",
+      "entry": "POST /reel/api/runs/<run>/recalls/<recall>/assign",
+      "steps": [
+        "核对修订并重算",
+        "锁定物理资源和暂存"
+      ],
+      "success": "运行中预留字节且不可下载",
+      "failure": "陈旧修订与卷冲突拒绝",
+      "module_ids": [
+        "web",
+        "application",
+        "queue",
+        "planning",
+        "media",
+        "execution",
+        "staging",
+        "persistence"
+      ],
+      "verification": "python3 examples/desk_walk.py assign"
+    },
+    {
+      "id": "settle",
+      "name": "推进逻辑钟",
+      "entry": "POST /reel/api/runs/<run>/tick",
+      "steps": [
+        "查到期动作",
+        "按真实完成刻处理"
+      ],
+      "success": "许多刻一次推进仍保留各完成刻和同刻次序",
+      "failure": "无待完成事件时按下一完成刻失败",
+      "module_ids": [
+        "web",
+        "application",
+        "execution",
+        "media",
+        "staging",
+        "queue",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py settle"
+    },
+    {
+      "id": "faults",
+      "name": "阻止坏介质交付",
+      "entry": "POST /reel/api/runs/<run>/tick",
+      "steps": [
+        "对照半开坏段",
+        "对读取字节复核目录摘要"
+      ],
+      "success": "相邻无交集读取成功",
+      "failure": "坏段及摘要不同均不发布",
+      "module_ids": [
+        "web",
+        "application",
+        "execution",
+        "media",
+        "queue",
+        "staging"
+      ],
+      "verification": "python3 examples/desk_walk.py faults"
+    },
+    {
+      "id": "download",
+      "name": "下载并释放暂存",
+      "entry": "GET /reel/api/runs/<run>/recalls/<recall>/bytes",
+      "steps": [
+        "取出核验 BLOB",
+        "释放后校验容量恢复"
+      ],
+      "success": "原始字节可重复下载至释放",
+      "failure": "释放后不可下载",
+      "module_ids": [
+        "web",
+        "application",
+        "staging",
+        "queue",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py download"
+    },
+    {
+      "id": "withdraw",
+      "name": "撤回排队取回",
+      "entry": "POST /reel/api/runs/<run>/recalls/<recall>/cancel",
+      "steps": [
+        "检查当前状态",
+        "持久化撤回并允许重排"
+      ],
+      "success": "排队撤回后可重新请求",
+      "failure": "执行中不能撤回",
+      "module_ids": [
+        "web",
+        "application",
+        "queue",
+        "persistence",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py withdraw"
+    },
+    {
+      "id": "cartridge",
+      "name": "卸卷和隔离",
+      "entry": "POST /reel/api/runs/<run>/drives/<drive>/eject",
+      "steps": [
+        "发起卸卷",
+        "完成后隔离再归架"
+      ],
+      "success": "卸卷完成才能隔离，归架恢复候选",
+      "failure": "挂卷或在途目标卷不能隔离",
+      "module_ids": [
+        "web",
+        "application",
+        "media",
+        "execution",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py cartridge"
+    },
+    {
+      "id": "budget",
+      "name": "暂存区配额",
+      "entry": "GET /reel/api/runs/<run>",
+      "steps": [
+        "分派后核对预留",
+        "发布和释放后复核余额"
+      ],
+      "success": "预留转发布没有双计，释放可重新分派",
+      "failure": "容量不足时不可分派",
+      "module_ids": [
+        "web",
+        "application",
+        "planning",
+        "staging",
+        "persistence",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py budget"
+    },
+    {
+      "id": "recovery",
+      "name": "重启后完成处理",
+      "entry": "python3 -m reelcrossing --database <file>",
+      "steps": [
+        "关闭并重启同一库",
+        "推进已落盘动作"
+      ],
+      "success": "在途和时钟恢复，核验下载字节",
+      "failure": "重启后的在途字节仍不可提前下载",
+      "module_ids": [
+        "web",
+        "application",
+        "persistence",
+        "execution",
+        "staging",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py recovery"
+    }
+  ],
+  "complexity": {
+    "mechanisms": [
+      "半开区间及相邻检测",
+      "方向定位和分段取整",
+      "共享数据库修订快照",
+      "卷与驱动的排他占用",
+      "暂存预留和原子字节发布",
+      "按完成刻与驱动号归集",
+      "目录摘要和坏段归因",
+      "逻辑时钟跨进程恢复",
+      "同一对象活跃唯一",
+      "卷隔离与归架"
+    ]
+  }
+}

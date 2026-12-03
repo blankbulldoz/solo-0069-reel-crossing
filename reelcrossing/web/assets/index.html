@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>卷渡 · 磁带取回工作台</title>
+  <link rel="stylesheet" href="/reel/static/desk.css">
+  <script type="module" src="/reel/static/desk.js"></script>
+</head>
+<body>
+  <header class="mast">
+    <div class="bar">
+      <a href="/reel/" class="brand"><span class="reel-mark" aria-hidden="true"></span>卷渡</a>
+      <span class="subtitle">磁带取回工作台</span>
+      <div class="library-controls">
+        <select id="runs" aria-label="打开已有演练"></select>
+        <button id="import" type="button">导入卷库</button>
+        <button id="sample" type="button">新建样例</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <p id="message" class="message" role="status" aria-live="polite" hidden></p>
+    <section id="empty" class="empty" hidden>
+      <h1>载入第一个卷库</h1>
+      <p>新建样例可查看双驱动、三个卷和含坏段的取回路径。</p>
+      <button id="start-sample" type="button" class="primary">新建样例</button>
+    </section>
+    <div id="workbench" hidden>
+      <section class="heading">
+        <div><p class="lead">当前演练</p><h1 id="run-title"></h1></div>
+        <div class="clock-controls">
+          <div class="clock"><span>逻辑时刻</span><strong id="tick"></strong></div>
+          <button id="next" class="primary" type="button">推进到下次完成</button>
+          <form id="advance"><input name="ticks" aria-label="推进的整数刻数" type="number" min="1" max="1000000" value="1" required><button>推进</button></form>
+        </div>
+      </section>
+      <div class="instrument">
+        <section aria-labelledby="drives-title" class="drive-section">
+          <div class="section-head"><h2 id="drives-title">驱动与带头</h2><span id="drive-summary"></span></div>
+          <div id="drives" class="drives"></div>
+        </section>
+        <section aria-labelledby="staging-title" class="stage-section">
+          <div class="section-head"><h2 id="staging-title">暂存区</h2><span id="capacity"></span></div>
+          <div id="capacity-graph" class="capacity-graph" role="img"><span id="ready-bar"></span><span id="held-bar"></span></div>
+          <dl id="capacity-totals" class="capacity-totals"></dl>
+        </section>
+      </div>
+      <div class="action-deck">
+        <section class="queue-panel" aria-labelledby="queue-title">
+          <div class="section-head"><h2 id="queue-title">取回队列</h2><span id="queue-summary"></span></div>
+          <form id="queue" class="queue-form">
+            <label>归档对象<select name="item" required></select></label>
+            <label>优先级<select name="priority"><option value="1">紧急</option><option value="2" selected>常规</option><option value="3">低</option></select></label>
+            <label>目标时刻<input name="deadline" type="number" min="1" max="1000000000000" placeholder="可选"></label>
+            <button class="primary">加入队列</button>
+          </form>
+          <div id="offers" class="offers" hidden></div>
+          <div id="queue-body" class="table-wrap"></div>
+        </section>
+        <section class="media-panel" aria-labelledby="media-title">
+          <div class="section-head"><h2 id="media-title">卷位图</h2><span>字节偏移</span></div>
+          <div class="map-legend"><span>归档对象</span><span>介质坏段</span><span>卷尾余量</span></div>
+          <div id="reels"></div>
+        </section>
+      </div>
+      <details class="journal-panel" open>
+        <summary>操作记录 <span>最近 60 项</span></summary>
+        <div id="journal" class="table-wrap"></div>
+      </details>
+    </div>
+  </main>
+  <dialog id="import-dialog">
+    <form id="import-form">
+      <h2>导入卷库</h2>
+      <p>导入会创建独立演练。可以先载入样例清单再编辑。</p>
+      <label for="manifest">卷映像、驱动参数与对象目录（JSON）</label>
+      <textarea id="manifest" name="manifest" rows="13" spellcheck="false" required></textarea>
+      <p id="import-error" role="status" aria-live="polite"></p>
+      <div class="dialog-actions"><button type="button" id="fill">载入样例清单</button><button type="button" id="close-import">关闭</button><button class="primary">创建演练</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

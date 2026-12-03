@@ -1,0 +1,2273 @@
+{
+  "task_source_schema_version": 1,
+  "cc_feedback_profile": "cc-feedback-2611",
+  "project_domain": "基础设施",
+  "project_subdirection": "存储相关",
+  "supported_task_types": [
+    "功能开发",
+    "功能优化",
+    "质量保障",
+    "技术讨论",
+    "问题排查与诊断",
+    "泛Agent需求"
+  ],
+  "type_coverage": {
+    "功能开发": {
+      "status": "supported",
+      "reason": "区间、实卷写入前缀、卷归属和首坏坐标允许四个独立的新操作。",
+      "source_anchors": [
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/media.py",
+        "reelcrossing/library/drives.py"
+      ]
+    },
+    "Bugfix": {
+      "status": "no_verified_defect",
+      "reason": "冻结前修复了浏览器表单控件取值冲突，最终走查未确认满足难度的存量缺陷。",
+      "source_anchors": [
+        "reelcrossing/web/routes.py",
+        "reelcrossing/recall/execution.py"
+      ]
+    },
+    "代码重构": {
+      "status": "unsupported",
+      "reason": "当前导入、动作、物理读取和暂存已有分工。没有独立重构需求与必须统一的第二套调用契约。",
+      "source_anchors": [
+        "reelcrossing/application.py",
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/staging.py"
+      ]
+    },
+    "功能优化": {
+      "status": "supported",
+      "reason": "候选分派、撤回和暂存释放已有可回归的旧工作流。",
+      "source_anchors": [
+        "reelcrossing/recall/offers.py",
+        "reelcrossing/recall/requests.py",
+        "reelcrossing/recall/staging.py"
+      ]
+    },
+    "依赖升级与迁移": {
+      "status": "unsupported",
+      "reason": "运行只用 Python 标准库和 SQLite。当前仅有一套库结构，缺少实际迁移目标和第二版存量数据契约。",
+      "source_anchors": [
+        "reelcrossing/store.py",
+        "reelcrossing/schema.py",
+        "reelcrossing/web/http.py"
+      ]
+    },
+    "质量保障": {
+      "status": "supported",
+      "reason": "同刻发布和重新开库、磁带坐标和摘要闸门有独立可推导的观察量。",
+      "source_anchors": [
+        "reelcrossing/recall/clock.py",
+        "reelcrossing/library/media.py",
+        "reelcrossing/recall/staging.py"
+      ]
+    },
+    "项目维护": {
+      "status": "unsupported",
+      "reason": "卷导入和回放约定已有文档与验收入口，未定位需独立处理且有设计空间的维护物冲突。",
+      "source_anchors": [
+        "reelcrossing/library/intake.py",
+        "reelcrossing/web/routes.py"
+      ]
+    },
+    "技术讨论": {
+      "status": "supported",
+      "reason": "单速段模型可与分段定位模型比较，带头和时限有可从源码推出的基准。",
+      "source_anchors": [
+        "reelcrossing/recall/motion.py",
+        "reelcrossing/recall/offers.py"
+      ]
+    },
+    "问题排查与诊断": {
+      "status": "supported",
+      "reason": "可用日志、坏段坐标和显式摘要区分原始卷故障；默认分析席已用于技术讨论。",
+      "source_anchors": [
+        "reelcrossing/projection.py",
+        "reelcrossing/library/media.py",
+        "reelcrossing/journal.py"
+      ]
+    },
+    "部署运维": {
+      "status": "unsupported",
+      "reason": "环回单库演练已可重启，未给多实例存储的所有权、切换约定或部署场景。",
+      "source_anchors": [
+        "reelcrossing/web/http.py",
+        "reelcrossing/store.py"
+      ]
+    },
+    "泛Agent需求": {
+      "status": "supported",
+      "reason": "可用真实下载和卷动作事件记录制作外部交接证据包。默认其他三席选了独立验收和技术讨论，本轮未封存该方向。",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/journal.py",
+        "reelcrossing/projection.py"
+      ]
+    }
+  },
+  "prompt_contract": {
+    "schema_version": 1,
+    "mode": "integrated",
+    "baseline_tier": "deep-task-ready",
+    "generation_scope": {
+      "mode": "all_supported"
+    },
+    "maximum_project_prompts": 10,
+    "minimum_active_prompts": {},
+    "minimum_anchors": {
+      "功能开发": 15,
+      "功能优化": 15,
+      "质量保障": 15,
+      "技术讨论": 15
+    },
+    "capacity_floor": {
+      "modules": 8,
+      "workflows": 10,
+      "mechanisms": 8,
+      "entities": 8,
+      "state_machines": 5,
+      "extension_seams": 12,
+      "tension_points": 10
+    }
+  },
+  "entities": [
+    {
+      "id": "run",
+      "label": "演练",
+      "relations": [
+        "围住卷、驱动、队列、动作和事件记录"
+      ],
+      "invariants": [
+        "逻辑刻与修订由事务推进"
+      ]
+    },
+    {
+      "id": "reel",
+      "label": "卷映像",
+      "relations": [
+        "可被驱动挂载或在途动作持有"
+      ],
+      "invariants": [
+        "写入前缀长度不超过声明容量"
+      ]
+    },
+    {
+      "id": "fault",
+      "label": "介质坏段",
+      "relations": [
+        "属于卷的写入前缀"
+      ],
+      "invariants": [
+        "半开、不重叠、排序"
+      ]
+    },
+    {
+      "id": "item",
+      "label": "归档对象",
+      "relations": [
+        "引用一卷上一段字节"
+      ],
+      "invariants": [
+        "同卷目录不重叠，以 SHA-256 核验"
+      ]
+    },
+    {
+      "id": "drive",
+      "label": "驱动",
+      "relations": [
+        "至多挂一卷并执行一个动作"
+      ],
+      "invariants": [
+        "带头与已挂卷一起更新"
+      ]
+    },
+    {
+      "id": "recall",
+      "label": "取回请求",
+      "relations": [
+        "引用演练内对象，有时限和优先级"
+      ],
+      "invariants": [
+        "同对象最多一个活跃取回"
+      ]
+    },
+    {
+      "id": "task",
+      "label": "在途动作",
+      "relations": [
+        "持有驱动并可持有目标卷"
+      ],
+      "invariants": [
+        "只在完成刻及之后可归集"
+      ]
+    },
+    {
+      "id": "stage",
+      "label": "暂存记录",
+      "relations": [
+        "属于单次取回"
+      ],
+      "invariants": [
+        "无内容为预留，有内容才可能下载"
+      ]
+    },
+    {
+      "id": "event",
+      "label": "操作记录",
+      "relations": [
+        "隶属演练，定位变化的逻辑刻"
+      ],
+      "invariants": [
+        "按入账号保存同刻操作顺序"
+      ]
+    }
+  ],
+  "state_machines": [
+    {
+      "subject": "recall",
+      "states": [
+        "queued",
+        "running",
+        "ready",
+        "failed",
+        "released",
+        "cancelled"
+      ],
+      "transitions": [
+        "queued→running",
+        "queued→cancelled",
+        "running→ready",
+        "running→failed",
+        "ready→released"
+      ],
+      "invariants": [
+        "只有 ready 可以下载和释放"
+      ]
+    },
+    {
+      "subject": "stage",
+      "states": [
+        "absent",
+        "reserved",
+        "published"
+      ],
+      "transitions": [
+        "absent→reserved",
+        "reserved→published",
+        "reserved→absent",
+        "published→absent"
+      ],
+      "invariants": [
+        "预留与发布共享字节池"
+      ]
+    },
+    {
+      "subject": "drive",
+      "states": [
+        "empty",
+        "occupied",
+        "parked"
+      ],
+      "transitions": [
+        "empty→occupied",
+        "parked→occupied",
+        "occupied→empty",
+        "occupied→parked"
+      ],
+      "invariants": [
+        "在途动作期间禁止同驱动再分派"
+      ]
+    },
+    {
+      "subject": "reel",
+      "states": [
+        "available",
+        "isolated"
+      ],
+      "transitions": [
+        "available→isolated",
+        "isolated→available"
+      ],
+      "invariants": [
+        "隔离前不得挂载也不得是在途目标"
+      ]
+    },
+    {
+      "subject": "task",
+      "states": [
+        "absent",
+        "in_flight",
+        "settled"
+      ],
+      "transitions": [
+        "absent→in_flight",
+        "in_flight→settled",
+        "settled→absent"
+      ],
+      "invariants": [
+        "到期归集消费在途记录，每驱动只留一笔在途动作"
+      ]
+    }
+  ],
+  "capability_families": [
+    {
+      "family": "磁带取回与核验",
+      "occupied_by": [
+        "span",
+        "append",
+        "claim",
+        "fault",
+        "seek",
+        "deadline",
+        "revision",
+        "reservation",
+        "park",
+        "checksum",
+        "publish",
+        "release",
+        "recovery",
+        "order",
+        "cancel",
+        "journal",
+        "queue",
+        "head"
+      ],
+      "available": true
+    }
+  ],
+  "extension_seams": [
+    {
+      "id": "span",
+      "anchor": "目录半开坐标",
+      "entry": "intake",
+      "distinct_outcome": "可校验范围取回",
+      "mechanism": "policy_rules",
+      "source_anchors": [
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/spans.py"
+      ],
+      "baseline_observable": "重叠拒绝且原演练数不变"
+    },
+    {
+      "id": "append",
+      "anchor": "已写前缀",
+      "entry": "intake",
+      "distinct_outcome": "扩展顺序写入",
+      "mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/library/intake.py",
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/reels.py"
+      ],
+      "baseline_observable": "目录超过已写字节被拒"
+    },
+    {
+      "id": "claim",
+      "anchor": "双卷占用",
+      "entry": "assign",
+      "distinct_outcome": "共享机械臂调度",
+      "mechanism": "concurrency",
+      "source_anchors": [
+        "reelcrossing/library/drives.py",
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "baseline_observable": "并行候选能显示两种卷占用"
+    },
+    {
+      "id": "fault",
+      "anchor": "首坏位置",
+      "entry": "faults",
+      "distinct_outcome": "卷体巡检",
+      "mechanism": "error_propagation",
+      "source_anchors": [
+        "reelcrossing/library/spans.py",
+        "reelcrossing/library/media.py"
+      ],
+      "baseline_observable": "拒绝交付并显示坐标"
+    },
+    {
+      "id": "seek",
+      "anchor": "方向定位",
+      "entry": "offer",
+      "distinct_outcome": "线性定位模型延伸",
+      "mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/motion.py"
+      ],
+      "baseline_observable": "候选显示两个方向不同成本"
+    },
+    {
+      "id": "deadline",
+      "anchor": "绝对目标刻",
+      "entry": "offer",
+      "distinct_outcome": "期限可行性评估",
+      "mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/offers.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "baseline_observable": "可分派候选仍显示晚点"
+    },
+    {
+      "id": "revision",
+      "anchor": "候选修订",
+      "entry": "assign",
+      "distinct_outcome": "计划预览与生效",
+      "mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "reelcrossing/application.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "baseline_observable": "旧提交返回冲突不预留"
+    },
+    {
+      "id": "reservation",
+      "anchor": "容量承诺",
+      "entry": "budget",
+      "distinct_outcome": "容量承诺与临时占用分析",
+      "mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "baseline_observable": "超额候选不能提交"
+    },
+    {
+      "id": "park",
+      "anchor": "卸卷终点",
+      "entry": "cartridge",
+      "distinct_outcome": "机械阶段可见证据",
+      "mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/library/stock.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "baseline_observable": "到期后才准隔离"
+    },
+    {
+      "id": "checksum",
+      "anchor": "目录摘要",
+      "entry": "faults",
+      "distinct_outcome": "独立校验凭据",
+      "mechanism": "lineage",
+      "source_anchors": [
+        "reelcrossing/library/media.py",
+        "reelcrossing/library/catalog.py"
+      ],
+      "baseline_observable": "失败归因为摘要不符"
+    },
+    {
+      "id": "publish",
+      "anchor": "可交付字节",
+      "entry": "download",
+      "distinct_outcome": "暂存交付协议",
+      "mechanism": "export_freeze",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "baseline_observable": "同一副本可重复取得原字节"
+    },
+    {
+      "id": "release",
+      "anchor": "暂存归还",
+      "entry": "download",
+      "distinct_outcome": "多方保留交付",
+      "mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "baseline_observable": "字节入口拒绝继续下载"
+    },
+    {
+      "id": "recovery",
+      "anchor": "持久动作",
+      "entry": "recovery",
+      "distinct_outcome": "执行中断恢复复核",
+      "mechanism": "recovery_rollback",
+      "source_anchors": [
+        "reelcrossing/store.py",
+        "reelcrossing/schema.py",
+        "reelcrossing/recall/clock.py"
+      ],
+      "baseline_observable": "重启后延时处理输出相同字节"
+    },
+    {
+      "id": "order",
+      "anchor": "完成排序",
+      "entry": "settle",
+      "distinct_outcome": "完成序列验算",
+      "mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/clock.py",
+        "reelcrossing/journal.py"
+      ],
+      "baseline_observable": "跨度推进不改各完成刻"
+    },
+    {
+      "id": "cancel",
+      "anchor": "待取回撤回",
+      "entry": "withdraw",
+      "distinct_outcome": "执行阶段撤回",
+      "mechanism": "state_machine",
+      "source_anchors": [
+        "reelcrossing/recall/requests.py",
+        "reelcrossing/application.py"
+      ],
+      "baseline_observable": "已分派撤回拒绝"
+    },
+    {
+      "id": "journal",
+      "anchor": "演练操作记录",
+      "entry": "workspace",
+      "distinct_outcome": "卷动作归因",
+      "mechanism": "versioning_audit",
+      "source_anchors": [
+        "reelcrossing/projection.py",
+        "reelcrossing/journal.py"
+      ],
+      "baseline_observable": "不同卷库的记录可分辨"
+    },
+    {
+      "id": "queue",
+      "anchor": "排队顺序",
+      "entry": "queue",
+      "distinct_outcome": "排程与队列替代",
+      "mechanism": "ranking_reorder",
+      "source_anchors": [
+        "reelcrossing/recall/requests.py",
+        "reelcrossing/schema.py"
+      ],
+      "baseline_observable": "活跃重复被拒绝"
+    },
+    {
+      "id": "head",
+      "anchor": "终点带头",
+      "entry": "settle",
+      "distinct_outcome": "定位成本建模",
+      "mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/motion.py"
+      ],
+      "baseline_observable": "后续候选反映前次实际位置"
+    }
+  ],
+  "tension_points": [
+    {
+      "workflow_id": "workspace",
+      "description": "同一演练的一致投影",
+      "observable_failure": "空库、选定演练和非法演练错误混淆"
+    },
+    {
+      "workflow_id": "intake",
+      "description": "区分写入边界与声明容量",
+      "observable_failure": "目录落入未写卷尾或失败导入遗留演练"
+    },
+    {
+      "workflow_id": "queue",
+      "description": "同一对象活跃唯一但终态允许下一轮",
+      "observable_failure": "重复排队导致同对象预留两份"
+    },
+    {
+      "workflow_id": "offer",
+      "description": "目标晚点与硬阻塞含义不同",
+      "observable_failure": "把超时提示误看成不可用或忽略物理占用"
+    },
+    {
+      "workflow_id": "assign",
+      "description": "同一写事务里复核、占卷及预留",
+      "observable_failure": "之前可行的旧候选越过新状态被提交"
+    },
+    {
+      "workflow_id": "settle",
+      "description": "事件记录记录动作发生刻而观察刻可以跨过它",
+      "observable_failure": "发布时刻漂移至操作员点击的观察刻"
+    },
+    {
+      "workflow_id": "faults",
+      "description": "物理坏段与目录不符分别归因",
+      "observable_failure": "漏报首坏坐标或把内容错误发布为可交付"
+    },
+    {
+      "workflow_id": "download",
+      "description": "取走副本与清理暂存是两个职责",
+      "observable_failure": "刷新/重复下载意外耗尽或释放字节"
+    },
+    {
+      "workflow_id": "withdraw",
+      "description": "队列终态更新与活跃唯一约束联动",
+      "observable_failure": "已分派请求被误撤回而残留资源"
+    },
+    {
+      "workflow_id": "cartridge",
+      "description": "卷的当前持有者和换卷目标都影响隔离",
+      "observable_failure": "卸卷尚未生效就隔离或复用该卷"
+    },
+    {
+      "workflow_id": "budget",
+      "description": "预留与有效字节共用同额度",
+      "observable_failure": "并行取回突破上限或失败后漏回收"
+    },
+    {
+      "workflow_id": "recovery",
+      "description": "点击推进与数据库重开之间保存同一物理进度",
+      "observable_failure": "重启重置卷归属或发布重复动作"
+    }
+  ],
+  "prompt_anchors": [
+    {
+      "id": "1-span",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "目录半开坐标",
+      "state": "同卷相邻对象",
+      "invariant": "相邻可共用端点但不可同时占一字节",
+      "observable": "重叠拒绝且原演练数不变",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/spans.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/catalog.py",
+          "reelcrossing/library/spans.py"
+        ],
+        "functions": [
+          "disjoint"
+        ]
+      },
+      "extension_seam_id": "span"
+    },
+    {
+      "id": "1-append",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "已写前缀",
+      "state": "容量大于现有映像",
+      "invariant": "已写长度与可用卷尾分开",
+      "observable": "目录超过已写字节被拒",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/library/intake.py",
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/reels.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/intake.py",
+          "reelcrossing/library/catalog.py",
+          "reelcrossing/library/reels.py"
+        ],
+        "functions": [
+          "parse"
+        ]
+      },
+      "extension_seam_id": "append"
+    },
+    {
+      "id": "1-claim",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "双卷占用",
+      "state": "换卷尚未完成",
+      "invariant": "旧卷保留且目标卷预占",
+      "observable": "并行候选能显示两种卷占用",
+      "primary_mechanism": "concurrency",
+      "source_anchors": [
+        "reelcrossing/library/drives.py",
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/drives.py",
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "occupants"
+        ]
+      },
+      "extension_seam_id": "claim"
+    },
+    {
+      "id": "1-fault",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "首坏位置",
+      "state": "取回范围横跨坏段",
+      "invariant": "报告范围内第一个坏字节",
+      "observable": "拒绝交付并显示坐标",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "reelcrossing/library/spans.py",
+        "reelcrossing/library/media.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/spans.py",
+          "reelcrossing/library/media.py"
+        ],
+        "functions": [
+          "first_fault"
+        ]
+      },
+      "extension_seam_id": "fault"
+    },
+    {
+      "id": "1-seek",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "方向定位",
+      "state": "带头在对象前或后",
+      "invariant": "按实际方向选速率",
+      "observable": "候选显示两个方向不同成本",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "recall_plan"
+        ]
+      },
+      "extension_seam_id": "seek"
+    },
+    {
+      "id": "1-deadline",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "绝对目标刻",
+      "state": "估算超过目标",
+      "invariant": "晚于目标才标记",
+      "observable": "可分派候选仍显示晚点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/offers.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/offers.py",
+          "reelcrossing/recall/requests.py"
+        ],
+        "functions": [
+          "candidates"
+        ]
+      },
+      "extension_seam_id": "deadline"
+    },
+    {
+      "id": "1-revision",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "候选修订",
+      "state": "读后状态改变",
+      "invariant": "写前不得沿用陈旧修订",
+      "observable": "旧提交返回冲突不预留",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "reelcrossing/application.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/application.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      },
+      "extension_seam_id": "revision"
+    },
+    {
+      "id": "1-reservation",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "容量承诺",
+      "state": "并行对象同一暂存区",
+      "invariant": "已发布与预留共同占用",
+      "observable": "超额候选不能提交",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      },
+      "extension_seam_id": "reservation"
+    },
+    {
+      "id": "1-park",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "卸卷终点",
+      "state": "显式卸卷未完成",
+      "invariant": "卷仍由当前驱动占有",
+      "observable": "到期后才准隔离",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/library/stock.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/stock.py",
+          "reelcrossing/recall/execution.py"
+        ],
+        "functions": [
+          "eject"
+        ]
+      },
+      "extension_seam_id": "park"
+    },
+    {
+      "id": "1-checksum",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "目录摘要",
+      "state": "显式预期与映像不一致",
+      "invariant": "长度相符仍需验证摘要",
+      "observable": "失败归因为摘要不符",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "reelcrossing/library/media.py",
+        "reelcrossing/library/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/media.py",
+          "reelcrossing/library/catalog.py"
+        ],
+        "functions": [
+          "read"
+        ]
+      },
+      "extension_seam_id": "checksum"
+    },
+    {
+      "id": "1-publish",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "可交付字节",
+      "state": "读取完成之前与之后",
+      "invariant": "仅核验通过才有 BLOB",
+      "observable": "同一副本可重复取得原字节",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/execution.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "extension_seam_id": "publish"
+    },
+    {
+      "id": "1-release",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "暂存归还",
+      "state": "可下载副本释放",
+      "invariant": "释放后回收配额且失去下载资格",
+      "observable": "字节入口拒绝继续下载",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/requests.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "extension_seam_id": "release"
+    },
+    {
+      "id": "1-recovery",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "持久动作",
+      "state": "数据库重开",
+      "invariant": "在途计划与时钟可恢复",
+      "observable": "重启后延时处理输出相同字节",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "reelcrossing/store.py",
+        "reelcrossing/schema.py",
+        "reelcrossing/recall/clock.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/store.py",
+          "reelcrossing/schema.py",
+          "reelcrossing/recall/clock.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "extension_seam_id": "recovery"
+    },
+    {
+      "id": "1-order",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "完成排序",
+      "state": "两台驱动同刻或跨刻完成",
+      "invariant": "按完成刻再按驱动号入账",
+      "observable": "跨度推进不改各完成刻",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/clock.py",
+        "reelcrossing/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/clock.py",
+          "reelcrossing/journal.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "extension_seam_id": "order"
+    },
+    {
+      "id": "1-head",
+      "task_type": "功能开发",
+      "capability_family": "磁带取回与核验",
+      "subject": "终点带头",
+      "state": "读完对象或换卷",
+      "invariant": "对象尾坐标决定下一次定位基点",
+      "observable": "后续候选反映前次实际位置",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      },
+      "extension_seam_id": "head"
+    },
+    {
+      "id": "2-deadline",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "绝对目标刻",
+      "state": "估算超过目标",
+      "invariant": "晚于目标才标记",
+      "observable": "可分派候选仍显示晚点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/offers.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/offers.py",
+          "reelcrossing/recall/requests.py"
+        ],
+        "functions": [
+          "candidates"
+        ]
+      },
+      "workflow_ids": [
+        "offer"
+      ]
+    },
+    {
+      "id": "2-cancel",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "待取回撤回",
+      "state": "队首尚未占驱动",
+      "invariant": "终态允许对象重新排队",
+      "observable": "已分派撤回拒绝",
+      "primary_mechanism": "state_machine",
+      "source_anchors": [
+        "reelcrossing/recall/requests.py",
+        "reelcrossing/application.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/requests.py",
+          "reelcrossing/application.py"
+        ],
+        "functions": [
+          "close"
+        ]
+      },
+      "workflow_ids": [
+        "withdraw"
+      ]
+    },
+    {
+      "id": "2-release",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "暂存归还",
+      "state": "可下载副本释放",
+      "invariant": "释放后回收配额且失去下载资格",
+      "observable": "字节入口拒绝继续下载",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/requests.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "workflow_ids": [
+        "download"
+      ]
+    },
+    {
+      "id": "2-claim",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "双卷占用",
+      "state": "换卷尚未完成",
+      "invariant": "旧卷保留且目标卷预占",
+      "observable": "并行候选能显示两种卷占用",
+      "primary_mechanism": "concurrency",
+      "source_anchors": [
+        "reelcrossing/library/drives.py",
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/drives.py",
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "occupants"
+        ]
+      },
+      "workflow_ids": [
+        "assign"
+      ]
+    },
+    {
+      "id": "2-seek",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "方向定位",
+      "state": "带头在对象前或后",
+      "invariant": "按实际方向选速率",
+      "observable": "候选显示两个方向不同成本",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "recall_plan"
+        ]
+      },
+      "workflow_ids": [
+        "offer"
+      ]
+    },
+    {
+      "id": "2-revision",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "候选修订",
+      "state": "读后状态改变",
+      "invariant": "写前不得沿用陈旧修订",
+      "observable": "旧提交返回冲突不预留",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "reelcrossing/application.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/application.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      },
+      "workflow_ids": [
+        "assign"
+      ]
+    },
+    {
+      "id": "2-reservation",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "容量承诺",
+      "state": "并行对象同一暂存区",
+      "invariant": "已发布与预留共同占用",
+      "observable": "超额候选不能提交",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      },
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "2-park",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "卸卷终点",
+      "state": "显式卸卷未完成",
+      "invariant": "卷仍由当前驱动占有",
+      "observable": "到期后才准隔离",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/library/stock.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/stock.py",
+          "reelcrossing/recall/execution.py"
+        ],
+        "functions": [
+          "eject"
+        ]
+      },
+      "workflow_ids": [
+        "cartridge"
+      ]
+    },
+    {
+      "id": "2-checksum",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "目录摘要",
+      "state": "显式预期与映像不一致",
+      "invariant": "长度相符仍需验证摘要",
+      "observable": "失败归因为摘要不符",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "reelcrossing/library/media.py",
+        "reelcrossing/library/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/media.py",
+          "reelcrossing/library/catalog.py"
+        ],
+        "functions": [
+          "read"
+        ]
+      },
+      "workflow_ids": [
+        "faults"
+      ]
+    },
+    {
+      "id": "2-publish",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "可交付字节",
+      "state": "读取完成之前与之后",
+      "invariant": "仅核验通过才有 BLOB",
+      "observable": "同一副本可重复取得原字节",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/execution.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "workflow_ids": [
+        "download"
+      ]
+    },
+    {
+      "id": "2-recovery",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "持久动作",
+      "state": "数据库重开",
+      "invariant": "在途计划与时钟可恢复",
+      "observable": "重启后延时处理输出相同字节",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "reelcrossing/store.py",
+        "reelcrossing/schema.py",
+        "reelcrossing/recall/clock.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/store.py",
+          "reelcrossing/schema.py",
+          "reelcrossing/recall/clock.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "workflow_ids": [
+        "recovery"
+      ]
+    },
+    {
+      "id": "2-order",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "完成排序",
+      "state": "两台驱动同刻或跨刻完成",
+      "invariant": "按完成刻再按驱动号入账",
+      "observable": "跨度推进不改各完成刻",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/clock.py",
+        "reelcrossing/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/clock.py",
+          "reelcrossing/journal.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "workflow_ids": [
+        "settle"
+      ]
+    },
+    {
+      "id": "2-journal",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "演练操作记录",
+      "state": "多演练连续操作",
+      "invariant": "只投影当前演练最近操作",
+      "observable": "不同卷库的记录可分辨",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "reelcrossing/projection.py",
+        "reelcrossing/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/projection.py",
+          "reelcrossing/journal.py"
+        ],
+        "functions": [
+          "recent"
+        ]
+      },
+      "workflow_ids": [
+        "workspace"
+      ]
+    },
+    {
+      "id": "2-queue",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "排队顺序",
+      "state": "多个对象与优先级",
+      "invariant": "优先级在同状态内优先显示",
+      "observable": "活跃重复被拒绝",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "reelcrossing/recall/requests.py",
+        "reelcrossing/schema.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/requests.py",
+          "reelcrossing/schema.py"
+        ],
+        "functions": [
+          "enqueue"
+        ]
+      },
+      "workflow_ids": [
+        "queue"
+      ]
+    },
+    {
+      "id": "2-head",
+      "task_type": "功能优化",
+      "capability_family": "磁带取回与核验",
+      "subject": "终点带头",
+      "state": "读完对象或换卷",
+      "invariant": "对象尾坐标决定下一次定位基点",
+      "observable": "后续候选反映前次实际位置",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      },
+      "workflow_ids": [
+        "settle"
+      ]
+    },
+    {
+      "id": "3-order",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "完成排序",
+      "state": "两台驱动同刻或跨刻完成",
+      "invariant": "按完成刻再按驱动号入账",
+      "observable": "跨度推进不改各完成刻",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/clock.py",
+        "reelcrossing/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/clock.py",
+          "reelcrossing/journal.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "workflow_ids": [
+        "settle"
+      ]
+    },
+    {
+      "id": "3-span",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "目录半开坐标",
+      "state": "同卷相邻对象",
+      "invariant": "相邻可共用端点但不可同时占一字节",
+      "observable": "重叠拒绝且原演练数不变",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/spans.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/catalog.py",
+          "reelcrossing/library/spans.py"
+        ],
+        "functions": [
+          "disjoint"
+        ]
+      },
+      "workflow_ids": [
+        "intake"
+      ]
+    },
+    {
+      "id": "3-append",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "已写前缀",
+      "state": "容量大于现有映像",
+      "invariant": "已写长度与可用卷尾分开",
+      "observable": "目录超过已写字节被拒",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/library/intake.py",
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/reels.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/intake.py",
+          "reelcrossing/library/catalog.py",
+          "reelcrossing/library/reels.py"
+        ],
+        "functions": [
+          "parse"
+        ]
+      },
+      "workflow_ids": [
+        "intake"
+      ]
+    },
+    {
+      "id": "3-claim",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "双卷占用",
+      "state": "换卷尚未完成",
+      "invariant": "旧卷保留且目标卷预占",
+      "observable": "并行候选能显示两种卷占用",
+      "primary_mechanism": "concurrency",
+      "source_anchors": [
+        "reelcrossing/library/drives.py",
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/drives.py",
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "occupants"
+        ]
+      },
+      "workflow_ids": [
+        "assign"
+      ]
+    },
+    {
+      "id": "3-fault",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "首坏位置",
+      "state": "取回范围横跨坏段",
+      "invariant": "报告范围内第一个坏字节",
+      "observable": "拒绝交付并显示坐标",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "reelcrossing/library/spans.py",
+        "reelcrossing/library/media.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/spans.py",
+          "reelcrossing/library/media.py"
+        ],
+        "functions": [
+          "first_fault"
+        ]
+      },
+      "workflow_ids": [
+        "faults"
+      ]
+    },
+    {
+      "id": "3-seek",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "方向定位",
+      "state": "带头在对象前或后",
+      "invariant": "按实际方向选速率",
+      "observable": "候选显示两个方向不同成本",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "recall_plan"
+        ]
+      },
+      "workflow_ids": [
+        "offer"
+      ]
+    },
+    {
+      "id": "3-revision",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "候选修订",
+      "state": "读后状态改变",
+      "invariant": "写前不得沿用陈旧修订",
+      "observable": "旧提交返回冲突不预留",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "reelcrossing/application.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/application.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      },
+      "workflow_ids": [
+        "assign"
+      ]
+    },
+    {
+      "id": "3-reservation",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "容量承诺",
+      "state": "并行对象同一暂存区",
+      "invariant": "已发布与预留共同占用",
+      "observable": "超额候选不能提交",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      },
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "3-park",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "卸卷终点",
+      "state": "显式卸卷未完成",
+      "invariant": "卷仍由当前驱动占有",
+      "observable": "到期后才准隔离",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/library/stock.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/stock.py",
+          "reelcrossing/recall/execution.py"
+        ],
+        "functions": [
+          "eject"
+        ]
+      },
+      "workflow_ids": [
+        "cartridge"
+      ]
+    },
+    {
+      "id": "3-checksum",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "目录摘要",
+      "state": "显式预期与映像不一致",
+      "invariant": "长度相符仍需验证摘要",
+      "observable": "失败归因为摘要不符",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "reelcrossing/library/media.py",
+        "reelcrossing/library/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/media.py",
+          "reelcrossing/library/catalog.py"
+        ],
+        "functions": [
+          "read"
+        ]
+      },
+      "workflow_ids": [
+        "faults"
+      ]
+    },
+    {
+      "id": "3-publish",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "可交付字节",
+      "state": "读取完成之前与之后",
+      "invariant": "仅核验通过才有 BLOB",
+      "observable": "同一副本可重复取得原字节",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/execution.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "workflow_ids": [
+        "download"
+      ]
+    },
+    {
+      "id": "3-release",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "暂存归还",
+      "state": "可下载副本释放",
+      "invariant": "释放后回收配额且失去下载资格",
+      "observable": "字节入口拒绝继续下载",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/requests.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "workflow_ids": [
+        "download"
+      ]
+    },
+    {
+      "id": "3-recovery",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "持久动作",
+      "state": "数据库重开",
+      "invariant": "在途计划与时钟可恢复",
+      "observable": "重启后延时处理输出相同字节",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "reelcrossing/store.py",
+        "reelcrossing/schema.py",
+        "reelcrossing/recall/clock.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/store.py",
+          "reelcrossing/schema.py",
+          "reelcrossing/recall/clock.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "workflow_ids": [
+        "recovery"
+      ]
+    },
+    {
+      "id": "3-queue",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "排队顺序",
+      "state": "多个对象与优先级",
+      "invariant": "优先级在同状态内优先显示",
+      "observable": "活跃重复被拒绝",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "reelcrossing/recall/requests.py",
+        "reelcrossing/schema.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/requests.py",
+          "reelcrossing/schema.py"
+        ],
+        "functions": [
+          "enqueue"
+        ]
+      },
+      "workflow_ids": [
+        "queue"
+      ]
+    },
+    {
+      "id": "3-head",
+      "task_type": "质量保障",
+      "capability_family": "磁带取回与核验",
+      "subject": "终点带头",
+      "state": "读完对象或换卷",
+      "invariant": "对象尾坐标决定下一次定位基点",
+      "observable": "后续候选反映前次实际位置",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      },
+      "workflow_ids": [
+        "settle"
+      ]
+    },
+    {
+      "id": "4-seek",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "方向定位",
+      "state": "带头在对象前或后",
+      "invariant": "按实际方向选速率",
+      "observable": "候选显示两个方向不同成本",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "recall_plan"
+        ]
+      },
+      "workflow_ids": [
+        "offer"
+      ]
+    },
+    {
+      "id": "4-head",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "终点带头",
+      "state": "读完对象或换卷",
+      "invariant": "对象尾坐标决定下一次定位基点",
+      "observable": "后续候选反映前次实际位置",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      },
+      "workflow_ids": [
+        "settle"
+      ]
+    },
+    {
+      "id": "4-deadline",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "绝对目标刻",
+      "state": "估算超过目标",
+      "invariant": "晚于目标才标记",
+      "observable": "可分派候选仍显示晚点",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/offers.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/offers.py",
+          "reelcrossing/recall/requests.py"
+        ],
+        "functions": [
+          "candidates"
+        ]
+      },
+      "workflow_ids": [
+        "offer"
+      ]
+    },
+    {
+      "id": "4-order",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "完成排序",
+      "state": "两台驱动同刻或跨刻完成",
+      "invariant": "按完成刻再按驱动号入账",
+      "observable": "跨度推进不改各完成刻",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/clock.py",
+        "reelcrossing/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/clock.py",
+          "reelcrossing/journal.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "workflow_ids": [
+        "settle"
+      ]
+    },
+    {
+      "id": "4-park",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "卸卷终点",
+      "state": "显式卸卷未完成",
+      "invariant": "卷仍由当前驱动占有",
+      "observable": "到期后才准隔离",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/library/stock.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/stock.py",
+          "reelcrossing/recall/execution.py"
+        ],
+        "functions": [
+          "eject"
+        ]
+      },
+      "workflow_ids": [
+        "cartridge"
+      ]
+    },
+    {
+      "id": "4-claim",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "双卷占用",
+      "state": "换卷尚未完成",
+      "invariant": "旧卷保留且目标卷预占",
+      "observable": "并行候选能显示两种卷占用",
+      "primary_mechanism": "concurrency",
+      "source_anchors": [
+        "reelcrossing/library/drives.py",
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/drives.py",
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "occupants"
+        ]
+      },
+      "workflow_ids": [
+        "assign"
+      ]
+    },
+    {
+      "id": "4-span",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "目录半开坐标",
+      "state": "同卷相邻对象",
+      "invariant": "相邻可共用端点但不可同时占一字节",
+      "observable": "重叠拒绝且原演练数不变",
+      "primary_mechanism": "policy_rules",
+      "source_anchors": [
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/spans.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/catalog.py",
+          "reelcrossing/library/spans.py"
+        ],
+        "functions": [
+          "disjoint"
+        ]
+      },
+      "workflow_ids": [
+        "intake"
+      ]
+    },
+    {
+      "id": "4-append",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "已写前缀",
+      "state": "容量大于现有映像",
+      "invariant": "已写长度与可用卷尾分开",
+      "observable": "目录超过已写字节被拒",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/library/intake.py",
+        "reelcrossing/library/catalog.py",
+        "reelcrossing/library/reels.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/intake.py",
+          "reelcrossing/library/catalog.py",
+          "reelcrossing/library/reels.py"
+        ],
+        "functions": [
+          "parse"
+        ]
+      },
+      "workflow_ids": [
+        "intake"
+      ]
+    },
+    {
+      "id": "4-fault",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "首坏位置",
+      "state": "取回范围横跨坏段",
+      "invariant": "报告范围内第一个坏字节",
+      "observable": "拒绝交付并显示坐标",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "reelcrossing/library/spans.py",
+        "reelcrossing/library/media.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/spans.py",
+          "reelcrossing/library/media.py"
+        ],
+        "functions": [
+          "first_fault"
+        ]
+      },
+      "workflow_ids": [
+        "faults"
+      ]
+    },
+    {
+      "id": "4-reservation",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "容量承诺",
+      "state": "并行对象同一暂存区",
+      "invariant": "已发布与预留共同占用",
+      "observable": "超额候选不能提交",
+      "primary_mechanism": "capacity",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "usage"
+        ]
+      },
+      "workflow_ids": [
+        "budget"
+      ]
+    },
+    {
+      "id": "4-recovery",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "持久动作",
+      "state": "数据库重开",
+      "invariant": "在途计划与时钟可恢复",
+      "observable": "重启后延时处理输出相同字节",
+      "primary_mechanism": "recovery_rollback",
+      "source_anchors": [
+        "reelcrossing/store.py",
+        "reelcrossing/schema.py",
+        "reelcrossing/recall/clock.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/store.py",
+          "reelcrossing/schema.py",
+          "reelcrossing/recall/clock.py"
+        ],
+        "functions": [
+          "advance"
+        ]
+      },
+      "workflow_ids": [
+        "recovery"
+      ]
+    },
+    {
+      "id": "4-revision",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "候选修订",
+      "state": "读后状态改变",
+      "invariant": "写前不得沿用陈旧修订",
+      "observable": "旧提交返回冲突不预留",
+      "primary_mechanism": "snapshot_consistency",
+      "source_anchors": [
+        "reelcrossing/application.py",
+        "reelcrossing/recall/offers.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/application.py",
+          "reelcrossing/recall/offers.py"
+        ],
+        "functions": [
+          "apply"
+        ]
+      },
+      "workflow_ids": [
+        "assign"
+      ]
+    },
+    {
+      "id": "4-publish",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "可交付字节",
+      "state": "读取完成之前与之后",
+      "invariant": "仅核验通过才有 BLOB",
+      "observable": "同一副本可重复取得原字节",
+      "primary_mechanism": "export_freeze",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/execution.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/execution.py"
+        ],
+        "functions": [
+          "publish"
+        ]
+      },
+      "workflow_ids": [
+        "download"
+      ]
+    },
+    {
+      "id": "4-release",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "暂存归还",
+      "state": "可下载副本释放",
+      "invariant": "释放后回收配额且失去下载资格",
+      "observable": "字节入口拒绝继续下载",
+      "primary_mechanism": "resource_lifecycle",
+      "source_anchors": [
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/requests.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/staging.py",
+          "reelcrossing/recall/requests.py"
+        ],
+        "functions": [
+          "release"
+        ]
+      },
+      "workflow_ids": [
+        "download"
+      ]
+    },
+    {
+      "id": "4-queue",
+      "task_type": "技术讨论",
+      "capability_family": "磁带取回与核验",
+      "subject": "排队顺序",
+      "state": "多个对象与优先级",
+      "invariant": "优先级在同状态内优先显示",
+      "observable": "活跃重复被拒绝",
+      "primary_mechanism": "ranking_reorder",
+      "source_anchors": [
+        "reelcrossing/recall/requests.py",
+        "reelcrossing/schema.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/requests.py",
+          "reelcrossing/schema.py"
+        ],
+        "functions": [
+          "enqueue"
+        ]
+      },
+      "workflow_ids": [
+        "queue"
+      ]
+    },
+    {
+      "id": "5-fault",
+      "task_type": "问题排查与诊断",
+      "capability_family": "磁带取回与核验",
+      "subject": "首坏位置",
+      "state": "取回范围横跨坏段",
+      "invariant": "报告范围内第一个坏字节",
+      "observable": "拒绝交付并显示坐标",
+      "primary_mechanism": "error_propagation",
+      "source_anchors": [
+        "reelcrossing/library/spans.py",
+        "reelcrossing/library/media.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/spans.py",
+          "reelcrossing/library/media.py"
+        ],
+        "functions": [
+          "first_fault"
+        ]
+      },
+      "workflow_ids": [
+        "faults"
+      ]
+    },
+    {
+      "id": "5-checksum",
+      "task_type": "问题排查与诊断",
+      "capability_family": "磁带取回与核验",
+      "subject": "目录摘要",
+      "state": "显式预期与映像不一致",
+      "invariant": "长度相符仍需验证摘要",
+      "observable": "失败归因为摘要不符",
+      "primary_mechanism": "lineage",
+      "source_anchors": [
+        "reelcrossing/library/media.py",
+        "reelcrossing/library/catalog.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/library/media.py",
+          "reelcrossing/library/catalog.py"
+        ],
+        "functions": [
+          "read"
+        ]
+      },
+      "workflow_ids": [
+        "faults"
+      ]
+    },
+    {
+      "id": "5-head",
+      "task_type": "问题排查与诊断",
+      "capability_family": "磁带取回与核验",
+      "subject": "终点带头",
+      "state": "读完对象或换卷",
+      "invariant": "对象尾坐标决定下一次定位基点",
+      "observable": "后续候选反映前次实际位置",
+      "primary_mechanism": "time_semantics",
+      "source_anchors": [
+        "reelcrossing/recall/execution.py",
+        "reelcrossing/recall/motion.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/recall/execution.py",
+          "reelcrossing/recall/motion.py"
+        ],
+        "functions": [
+          "finish"
+        ]
+      },
+      "workflow_ids": [
+        "settle"
+      ]
+    },
+    {
+      "id": "5-journal",
+      "task_type": "问题排查与诊断",
+      "capability_family": "磁带取回与核验",
+      "subject": "演练操作记录",
+      "state": "多演练连续操作",
+      "invariant": "只投影当前演练最近操作",
+      "observable": "不同卷库的记录可分辨",
+      "primary_mechanism": "versioning_audit",
+      "source_anchors": [
+        "reelcrossing/projection.py",
+        "reelcrossing/journal.py"
+      ],
+      "existing_touch_points": {
+        "files": [
+          "reelcrossing/projection.py",
+          "reelcrossing/journal.py"
+        ],
+        "functions": [
+          "recent"
+        ]
+      },
+      "workflow_ids": [
+        "workspace"
+      ]
+    }
+  ]
+}
