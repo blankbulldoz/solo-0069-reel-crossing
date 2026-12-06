@@ -50,3 +50,27 @@ python3 examples/desk_walk.py all
 ```
 
 演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget` 或 `recovery`。产品规则见 `PROJECT_SPEC.md`。正式自动化测试套件暂缓。
+
+### 合成介质验收（`verification`）
+
+`verification` 是独立的合成介质用例集和验证入口。它不导入 `reelcrossing`：预期坐标、原始字节和目录摘要由导入清单按半开区间重新计算，服务只经环回 HTTP 公共接口调用。
+
+```sh
+python3 -m verification suite            # 内置合成介质，跑完整对照
+python3 -m verification oracle           # 只跑对照逻辑自身，不启动服务
+python3 -m verification derive --out out # 把派生清单与预期写成 JSON
+python3 -m verification suite --manifest <清单.json> --items <对象编号...>
+```
+
+`suite` 会针对每个可读对象派生五类成对对照，再逐案导入、分派、推进并核对：
+
+| 对照类 | 成对输入的可分辨点 | 说明 |
+| --- | --- | --- |
+| `cross_reel_equal` | 选错卷 | 两卷总长度相同、对象及之前的前缀逐字节相同；交付字节与终点带头都一致，只有驱动实际挂载的卷号能区分 |
+| `same_reel_gap` | 偏移一字段 | 同卷相隔一段的相同内容，只有绝对起点与终点带头不同 |
+| `fault_adjacent` | 半开边界 / 坏段坐标 | 对象终点正好是坏段起点（可读），同字节整体后移一字节后与坏段相交（失败于坏段起点） |
+| `catalog_digest` | 目录摘要不符 | 卷、坐标、长度与映像字节相同，仅外部声明的摘要不同；成功与摘要闸门失败各一 |
+| `coordinate_translation` | 绝对坐标平移语义 | 相同内容平移同一绝对量，一次避开坏段成功、一次落到坏段失败 |
+
+每个用例报告证据强度：`position`（字节或坏段坐标在全部供带中唯一，可证明物理位置）、`content`（相同字节在别处重现，只能证明交付内容）、`digest`（只能证明摘要闸门）。失败会给出卷号、绝对区间、预期坏段坐标，并定位实际返回字节所在的卷与偏移。清单若配不出某类对照，会列出缺失的物理条件；`derive` 的输出按对照族分文件，避免为每个排列维护一份大快照。`oracle` 用合成的正确与错误观察来验证这套对照逻辑能分别抓到选错卷、偏移一字节和摘要不符。
+
