@@ -1,0 +1,20 @@
+{
+  "title": "双件同刻与差一刻回归",
+  "staging_bytes": 8,
+  "drives": [
+    {"id": "D1", "load": 1, "unload": 1, "forward": 1, "reverse": 1, "read_rate": 1},
+    {"id": "D2", "load": 1, "unload": 1, "forward": 1, "reverse": 1, "read_rate": 1}
+  ],
+  "reels": [
+    {"id": "R1", "capacity": 8, "image_hex": "0001020304050607"},
+    {"id": "R2", "capacity": 8, "image_hex": "0a0b0c0d0e0f1011", "faults": [[2, 3]]},
+    {"id": "R3", "capacity": 8, "image_hex": "1415161718191a1b"},
+    {"id": "R4", "capacity": 8, "image_hex": "1e1f202122232425", "faults": [[2, 3]]}
+  ],
+  "items": [
+    {"id": "ok", "reel": "R1", "start": 0, "size": 4},
+    {"id": "bad", "reel": "R2", "start": 0, "size": 4},
+    {"id": "late", "reel": "R4", "start": 1, "size": 4},
+    {"id": "next", "reel": "R3", "start": 0, "size": 4}
+  ]
+}

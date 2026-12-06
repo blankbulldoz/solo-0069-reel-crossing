@@ -47,6 +47,10 @@ python3 -m reelcrossing
 ```sh
 python3 -m compileall -q reelcrossing
 python3 examples/desk_walk.py all
+python3 -m unittest tests.test_pair_crossing -v
+python3 tests/run_pair.py all all
 ```
 
-演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget` 或 `recovery`。产品规则见 `PROJECT_SPEC.md`。正式自动化测试套件暂缓。
+演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget` 或 `recovery`。产品规则见 `PROJECT_SPEC.md`。针对同刻完成的独立回归见 `tests/`。
+
+`tests/` 是针对双驱动同刻完成的独立回归，只走真实 HTTP 入口。`tests/fixtures/pair.json` 是最小输入：`ok` 成功，`bad` 与它同刻失败，`late` 比它晚一刻失败。`tests/run_pair.py <模式> <场景>` 可单跑一条观察路径，模式为 `jump`（一次跨过多个完成刻）、`step`（逐刻推进）、`continuous`（完成前一刻停下再继续）、`restart_before`（完成前一刻退出并重开同一库）或 `restart_after`（完成后退出并重开）。期望值全部从输入字节、费率、坏段和暂存容量独立推出，比较时忽略观察动作自身的刻与事件序号，保留动作归属、字节和真实完成刻；不一致时输出首个有区分的取回与刻。
