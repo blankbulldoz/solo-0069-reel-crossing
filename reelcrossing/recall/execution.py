@@ -3,7 +3,7 @@ import json
 from ..errors import Rejected
 from ..journal import note
 from ..library import catalog, drives, media
-from . import offers, staging
+from . import commitments, offers, staging
 
 
 def assign(db, run, recall, drive):
@@ -15,7 +15,8 @@ def assign(db, run, recall, drive):
         raise Rejected(chosen['blocked'][0], '当前驱动无法执行这笔取回，请刷新候选', 409)
     rid = run['id']
     plan = chosen['plan']
-    staging.reserve(db, run, recall, response['bytes'])
+    if commitments.consume(db, run, recall) is None:
+        staging.reserve(db, run, recall, response['bytes'])
     db.execute('INSERT INTO tasks VALUES(?,?,?,?,?,?)',
                (rid, drive, recall, response['reel'], plan['until'], json.dumps(plan)))
     db.execute("UPDATE recalls SET state='running' WHERE run=? AND id=?", (rid, recall))
@@ -56,6 +57,7 @@ def finish(db, run, task):
     else:
         staging.discard(db, run, recall)
         state = 'failed'
+        commitments.cancel(db, {'id': run, 'tick': tick, 'capacity': 0}, recall)
     db.execute('UPDATE recalls SET state=?,finished=?,failure=? WHERE run=? AND id=?',
                (state, tick, json.dumps(failure) if failure else None, run, recall))
     note(db, run, tick, state, recall=recall, drive=drive, reel=target, head=plan['end'],

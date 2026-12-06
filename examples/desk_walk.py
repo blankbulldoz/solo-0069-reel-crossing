@@ -71,6 +71,18 @@ class Desk:
     def state(self, key):
         return next(row for row in self.at()['recalls'] if row['id'] == key)
 
+    def promise(self, key, start):
+        return self.at(f'/recalls/{key}/promise', dict(start=start))['result']
+
+    def hold(self, key, consumer, expires, status=200):
+        return self.at(f'/recalls/{key}/hold', dict(consumer=consumer, expires=expires), status)
+
+    def renew(self, key, consumer, expires, status=200):
+        return self.at(f'/recalls/{key}/renew', dict(consumer=consumer, expires=expires), status)
+
+    def hand_back(self, key, consumer):
+        return self.at(f'/recalls/{key}/return-hold', dict(consumer=consumer))
+
 
 def workspace(desk):
     assert b'<html lang="zh-CN">' in desk.http('/reel/')
@@ -156,7 +168,8 @@ def download(desk):
     desk.at(f'/recalls/{key}/bytes', status=409)
     desk.at('/tick', {})
     assert desk.at(f'/recalls/{key}/bytes') == bytes(range(8,20))
-    assert desk.at()['staging'] == {'ready':12,'reserved':0,'free':18,'capacity':30}
+    area = desk.at()['staging']
+    assert area['ready'] == 12 and area['reserved'] == 0 and area['free'] == 18 and area['capacity'] == 30
     desk.at(f'/recalls/{key}/release', {})
     assert desk.at()['staging']['free'] == 30
     desk.at(f'/recalls/{key}/bytes', status=409)
@@ -201,6 +214,128 @@ def budget(desk):
     assert not desk.offers(c)['candidates'][0]['blocked']
 
 
+HOLD_CONFIG = {
+    'title': '双班组保留 · 单驱动', 'staging_bytes': 18,
+    'drives': [dict(id='D1', load=2, unload=2, forward=8, reverse=4, read_rate=8)],
+    'reels': [dict(id='RC-X', capacity=64, image_hex=bytes(range(64)).hex())],
+    'items': [dict(id='obj-a', reel='RC-X', start=0, size=10),
+              dict(id='obj-b', reel='RC-X', start=10, size=8),
+              dict(id='obj-c', reel='RC-X', start=18, size=9)],
+}
+
+
+def holds(desk):
+    desk.open(HOLD_CONFIG)
+    a = desk.queue('obj-a')
+    c = desk.queue('obj-c')
+    desk.assign(a, 'D1')
+    assert desk.at('/tick', {})['result'] == {'tick':4,'settled':1}
+    desk.hold(a, 'alpha', 12)
+    desk.hold(a, 'beta', 13)
+    assert desk.at()['staging']['ready'] == 10 and desk.at()['staging']['free'] == 8
+    assert desk.at(f'/recalls/{a}/bytes') == bytes(range(10))
+    # one copy retains its bytes once, not once per consumer
+    assert desk.at(f'/recalls/{a}/release', {}, 409)['code'] == 'holds_active'
+    # renewing keeps the other consumer's term intact
+    desk.renew(a, 'beta', 14)
+    assert desk.state(a)['latest_expiry'] == 14
+    # a confirmed expiry cannot be shortened
+    assert desk.renew(a, 'beta', 12, 409)['code'] == 'hold_shrink'
+    # same-consumer replay is idempotent
+    assert desk.hold(a, 'alpha', 12)['result']['replayed']
+    desk.hand_back(a, 'beta')
+    assert desk.hand_back(a, 'beta')['result']['replayed']
+    assert desk.at(f'/recalls/{a}/bytes') == bytes(range(10))
+    assert desk.at('/tick', {'ticks':8})['result'] == {'tick':12,'settled':0}
+    states = {lease['consumer']: lease['state'] for lease in desk.state(a)['holds']}
+    assert states == {'alpha':'expired','beta':'returned'}
+    # alpha expired at 12 and beta already returned, so nothing holds the copy
+    assert desk.at(f'/recalls/{a}/bytes', status=409)['code'] == 'recall_state'
+    assert desk.state(a)['state'] == 'released' and desk.at()['staging']['free'] == 18
+    # legacy, unmanaged copies still release manually
+    key = desk.queue('obj-b')
+    desk.assign(key, 'D1')
+    desk.at('/tick', {'ticks':2})
+    assert desk.at(f'/recalls/{key}/bytes') == bytes(range(10,18))
+    desk.at(f'/recalls/{key}/release', {})
+    assert desk.at()['staging']['free'] == 18
+    assert desk.at(f'/recalls/{key}/bytes', status=409)
+
+
+def promise(desk):
+    desk.open(HOLD_CONFIG)
+    a = desk.queue('obj-a')
+    b = desk.queue('obj-b')
+    c = desk.queue('obj-c')
+    desk.assign(a, 'D1')
+    desk.at('/tick', {})
+    desk.hold(a, 'alpha', 12)
+    desk.hold(a, 'beta', 13)
+    # only 8 bytes remain, which the in-flight b copy reserves
+    desk.assign(b, 'D1')
+    assert desk.at('/tick', {})['result'] == {'tick':5,'settled':1}
+    desk.hold(b, 'gamma', 8)
+    # while a copy is still in flight, promise the later 9-byte copy
+    promised = desk.promise(c, 15)
+    assert promised['state'] == 'pending' and promised['bytes'] == 9
+    desk.at('/tick', {'ticks':3})
+    assert desk.state(b)['state'] == 'released'
+    assert desk.at()['staging']['free'] == 8
+    # a renewal that would still occupy the pool at the promise start is refused
+    clash = desk.renew(a, 'beta', 20, 409)
+    assert clash['code'] == 'renew_conflicts_commitment'
+    options = {row['verdict']: row for row in clash['evidence']['options']}
+    assert not options['as_requested']['feasible'] and options['shorten']['feasible']
+    assert clash['evidence']['conflicts'][0]['start'] == 15
+    # accepting the shorter confirmed expiry keeps both promises intact
+    expires = options['shorten']['expires']
+    assert desk.renew(a, 'beta', expires)['result']['expires'] == expires
+    desk.at('/tick', {'ticks':6})
+    assert desk.state(a)['state'] == 'released' and desk.at()['staging']['free'] == 18
+    desk.at('/tick', {'ticks':1})
+    assert desk.state(c)['state'] == 'queued'
+    assert desk.at()['staging']['reserved'] == 9 and desk.at()['staging']['committed'] == 9
+    desk.assign(c, 'D1')
+    assert desk.at('/tick', {})['result'] == {'tick':17,'settled':1}
+    assert desk.at(f'/recalls/{c}/bytes') == bytes(range(18,27))
+    assert desk.state(c)['state'] == 'ready'
+
+
+def resume(database):
+    with service(database) as url:
+        desk = Desk(url)
+        desk.open(HOLD_CONFIG)
+        a = desk.queue('obj-a')
+        c = desk.queue('obj-c')
+        desk.assign(a, 'D1')
+        desk.at('/tick', {})
+        desk.hold(a, 'alpha', 12)
+        desk.hold(a, 'beta', 14)
+        desk.promise(c, 15)
+        run = desk.run
+    with service(database) as url:
+        desk = Desk(url, run)
+        assert desk.state(a)['state'] == 'ready' and desk.at()['tick'] == 4
+        assert desk.state(a)['latest_expiry'] == 14
+        assert desk.at()['commitments'][0]['state'] == 'pending'
+        # the confirmed term still lets both crews download after restart
+        assert desk.at(f'/recalls/{a}/bytes') == bytes(range(10))
+        assert desk.at('/tick', {'ticks':8})['result'] == {'tick':12,'settled':0}
+        assert desk.at(f'/recalls/{a}/bytes') == bytes(range(10))
+        states = {lease['consumer']: lease['state'] for lease in desk.state(a)['holds']}
+        assert states == {'alpha':'expired','beta':'active'}
+        # the surviving crew blocks a whole-copy release until its own expiry
+        assert desk.at(f'/recalls/{a}/release', {}, 409)['code'] == 'holds_active'
+        assert desk.at('/tick', {'ticks':2})['result'] == {'tick':14,'settled':0}
+        assert desk.state(a)['state'] == 'released'
+        assert desk.at()['staging']['free'] == 18
+        assert desk.state(c)['holds'] == [] and desk.state(c)['state'] == 'queued'
+        # the promise is granted at its start tick and then honoured by dispatch
+        assert desk.at('/tick', {'ticks':1})['result'] == {'tick':15,'settled':0}
+        assert desk.at()['commitments'][0]['state'] == 'held'
+        assert desk.at()['staging']['reserved'] == 9
+
+
 def recovery(database):
     with service(database) as url:
         desk = Desk(url)
@@ -217,7 +352,8 @@ def recovery(database):
         assert [x['kind'] for x in desk.at()['journal']][:3] == ['clock','ready','dispatched']
 
 
-WALKS = {fn.__name__:fn for fn in (workspace,intake,queue,offer,assign,settle,faults,download,withdraw,cartridge,budget,recovery)}
+WALKS = {fn.__name__:fn for fn in (workspace,intake,queue,offer,assign,settle,faults,download,withdraw,holds,promise,cartridge,budget,recovery,resume)}
+RESTARTS = {'recovery', 'resume'}
 
 
 def main():
@@ -227,8 +363,8 @@ def main():
     for name in WALKS if key == 'all' else [key]:
         with TemporaryDirectory(prefix='reel-walk-') as tmp:
             database = Path(tmp) / 'desk.sqlite3'
-            if name == 'recovery':
-                recovery(database)
+            if name in RESTARTS:
+                WALKS[name](database)
             else:
                 with service(database) as url:
                     desk = Desk(url)

@@ -2,7 +2,7 @@ import json
 import logging
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from ..errors import Rejected
 from .routes import route
@@ -40,12 +40,24 @@ class Handler(BaseHTTPRequestHandler):
                 raise Rejected('origin', '操作须来自工作台同一来源', 403)
             route(self)
         except Rejected as error:
-            self.json({'code': error.code, 'message': str(error)}, error.status)
+            payload = {'code': error.code, 'message': str(error)}
+            if error.evidence is not None:
+                payload['evidence'] = error.evidence
+            self.json(payload, error.status)
         except (BrokenPipeError, ConnectionResetError):
             return
         except Exception:
             logging.exception('工作台处理请求失败')
             self.json({'code': 'internal', 'message': '工作台无法处理本次请求'}, 500)
+
+    def query_start(self):
+        values = parse_qs(urlsplit(self.path).query).get('start', [])
+        if not values:
+            return None
+        raw = values[0]
+        if not raw.isascii() or not raw.isdecimal() or len(raw) > 12:
+            raise Rejected('promise_start', '承诺起始刻应为整数刻')
+        return int(raw)
 
     def body(self):
         if self.headers.get_content_type() != 'application/json':

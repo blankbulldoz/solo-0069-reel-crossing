@@ -43,6 +43,23 @@ CREATE TABLE IF NOT EXISTS staging (
     run TEXT NOT NULL, recall INTEGER NOT NULL, bytes INTEGER NOT NULL, body BLOB,
     PRIMARY KEY (run,recall), FOREIGN KEY (run,recall) REFERENCES recalls(run,id)
 );
+CREATE TABLE IF NOT EXISTS holds (
+    run TEXT NOT NULL, recall INTEGER NOT NULL, consumer TEXT NOT NULL,
+    expires INTEGER NOT NULL, created INTEGER NOT NULL, updated INTEGER NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('active','returned','expired')),
+    ended INTEGER,
+    PRIMARY KEY (run,recall,consumer),
+    FOREIGN KEY (run,recall) REFERENCES recalls(run,id)
+);
+CREATE INDEX IF NOT EXISTS holds_due ON holds(run,state,expires);
+CREATE TABLE IF NOT EXISTS commitments (
+    id INTEGER PRIMARY KEY, run TEXT NOT NULL, recall INTEGER NOT NULL,
+    bytes INTEGER NOT NULL, start INTEGER NOT NULL, created INTEGER NOT NULL,
+    claimed INTEGER,
+    state TEXT NOT NULL CHECK (state IN ('pending','held','consumed','cancelled','failed')),
+    UNIQUE(run,recall), FOREIGN KEY (run,recall) REFERENCES recalls(run,id)
+);
+CREATE INDEX IF NOT EXISTS commitments_start ON commitments(run,state,start);
 CREATE TABLE IF NOT EXISTS journal (
     seq INTEGER PRIMARY KEY, run TEXT NOT NULL REFERENCES runs(id),
     tick INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL

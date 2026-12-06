@@ -1,8 +1,8 @@
 from . import projection
 from .errors import Rejected
-from .fields import number, obj
+from .fields import label_id, number, obj
 from .library import intake, stock
-from .recall import clock, execution, offers, requests, staging
+from .recall import clock, commitments, execution, holds, offers, requests, staging
 from .store import run_row
 
 
@@ -32,6 +32,10 @@ class Workbench:
             run_row(db, rid)
             return staging.download(db, rid, recall)
 
+    def promise_plan(self, rid, recall, at):
+        with self.store.transaction() as db:
+            return commitments.plan(db, run_row(db, rid), recall, at)
+
     def command(self, rid, action, data, key=None):
         data = obj(data, '操作参数')
         with self.store.transaction(write=True) as db:
@@ -52,6 +56,7 @@ def apply(db, run, action, data, key):
             raise Rejected('stale_offer', '演练已变化，请重新预览候选', 409)
         return execution.assign(db, run, key, data.get('drive'))
     if action == 'cancel':
+        commitments.cancel(db, run, key)
         return requests.close(db, run, key, 'queued', 'cancelled')
     if action == 'release':
         return staging.release(db, run, key)
@@ -59,4 +64,19 @@ def apply(db, run, action, data, key):
         return {'until': execution.eject(db, run, key)}
     if action in ('isolate', 'return'):
         return stock.change(db, run, key, action == 'isolate')
+    if action == 'hold':
+        consumer = label_id(data.get('consumer'), '消费方')
+        expires = data.get('expires')
+        return holds.create(db, run, key, consumer, expires)
+    if action == 'renew':
+        consumer = label_id(data.get('consumer'), '消费方')
+        expires = data.get('expires')
+        return holds.renew(db, run, key, consumer, expires)
+    if action == 'return-hold':
+        consumer = label_id(data.get('consumer'), '消费方')
+        return holds.return_hold(db, run, key, consumer)
+    if action == 'promise':
+        return commitments.promise(db, run, key, data.get('start'), retry=data.get('retry') is True)
+    if action == 'promise-move':
+        return commitments.move(db, run, key, number(data.get('start'), '承诺起始刻', 0, 10**12))
     raise Rejected('action', '未找到该操作', 404)

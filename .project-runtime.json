@@ -64,6 +64,18 @@
     {
       "workflow_id": "recovery",
       "command": "python3 examples/desk_walk.py recovery"
+    },
+    {
+      "workflow_id": "holds",
+      "command": "python3 examples/desk_walk.py holds"
+    },
+    {
+      "workflow_id": "promise",
+      "command": "python3 examples/desk_walk.py promise"
+    },
+    {
+      "workflow_id": "resume",
+      "command": "python3 examples/desk_walk.py resume"
     }
   ]
 }

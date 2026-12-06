@@ -59,7 +59,7 @@ export function reels(workspace, command) {
 }
 
 export function staging(area) {
-  $('capacity').textContent = `总计 ${area.capacity} 字节`;
+  $('capacity').textContent = `总计 ${area.capacity} 字节 · 已承诺 ${area.committed ?? 0} 字节`;
   $('ready-bar').style.width = `${100 * area.ready / area.capacity}%`;
   $('held-bar').style.width = `${100 * area.reserved / area.capacity}%`;
   const segments = [['可下载',area.ready],['已预留',area.reserved],['可用',area.free]];

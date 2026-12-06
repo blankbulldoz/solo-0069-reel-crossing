@@ -27,8 +27,12 @@ def enqueue(db, run, data):
     return result.lastrowid
 
 
+def run_key(run):
+    return run if isinstance(run, str) else run['id']
+
+
 def get(db, run, recall):
-    row = db.execute(f'SELECT {FIELDS} FROM recalls WHERE run=? AND id=?', (run, recall)).fetchone()
+    row = db.execute(f'SELECT {FIELDS} FROM recalls WHERE run=? AND id=?', (run_key(run), recall)).fetchone()
     if row is None:
         raise Rejected('recall_missing', '未找到取回请求', 404)
     return row
@@ -41,15 +45,18 @@ def require(db, run, recall, state):
     return row
 
 
-def close(db, run, recall, from_state, to_state):
-    require(db, run['id'], recall, from_state)
-    db.execute('UPDATE recalls SET state=? WHERE run=? AND id=?', (to_state, run['id'], recall))
+def close(db, run, recall, from_state, to_state, tick=None, quiet=False):
+    rid = run_key(run)
+    require(db, rid, recall, from_state)
+    tick = tick if tick is not None else run['tick']
+    db.execute('UPDATE recalls SET state=? WHERE run=? AND id=?', (to_state, rid, recall))
     if to_state == 'cancelled':
-        db.execute('UPDATE recalls SET finished=? WHERE run=? AND id=?', (run['tick'], run['id'], recall))
-    note(db, run['id'], run['tick'], to_state, recall=recall)
+        db.execute('UPDATE recalls SET finished=? WHERE run=? AND id=?', (tick, rid, recall))
+    if not quiet:
+        note(db, rid, tick, to_state, recall=recall)
 
 
 def layout(db, run):
     rows = db.execute(f'''SELECT {FIELDS} FROM recalls WHERE run=?
-                         ORDER BY state != 'queued', priority, id''', (run,))
+                         ORDER BY state != 'queued', priority, id''', (run_key(run),))
     return [{**dict(row), 'failure': json.loads(row['failure']) if row['failure'] else None} for row in rows]

@@ -69,9 +69,11 @@
     },
     {
       "id": "staging",
-      "responsibility": "暂存计量、字节发布与释放",
+      "responsibility": "暂存计量、字节发布、多方保留与下一单暂存承诺",
       "source_paths": [
-        "reelcrossing/recall/staging.py"
+        "reelcrossing/recall/staging.py",
+        "reelcrossing/recall/holds.py",
+        "reelcrossing/recall/commitments.py"
       ]
     },
     {
@@ -321,6 +323,69 @@
         "view"
       ],
       "verification": "python3 examples/desk_walk.py recovery"
+    },
+    {
+      "id": "holds",
+      "name": "多方下载保留",
+      "entry": "POST /reel/api/runs/<run>/recalls/<recall>/hold",
+      "steps": [
+        "核对副本已发布",
+        "按逻辑刻登记各消费方到期刻",
+        "到期或归还后回收配额"
+      ],
+      "success": "同一副本多消费方各自可下载且只占一份配额",
+      "failure": "有活跃保留时整体释放被拒绝",
+      "module_ids": [
+        "web",
+        "application",
+        "staging",
+        "view",
+        "persistence"
+      ],
+      "verification": "python3 examples/desk_walk.py holds"
+    },
+    {
+      "id": "promise",
+      "name": "下一单暂存承诺",
+      "entry": "POST /reel/api/runs/<run>/recalls/<recall>/promise",
+      "steps": [
+        "投影起始刻余量",
+        "登记承诺并在起始刻占位",
+        "分派时转为预留"
+      ],
+      "success": "承诺起始刻确有足够空间并可兑现",
+      "failure": "差一字节时拒绝并给出原样、缩短、延后三种可比证据",
+      "module_ids": [
+        "web",
+        "application",
+        "planning",
+        "staging",
+        "execution",
+        "view",
+        "persistence"
+      ],
+      "verification": "python3 examples/desk_walk.py promise"
+    },
+    {
+      "id": "resume",
+      "name": "重启后兑现期限",
+      "entry": "python3 -m reelcrossing --database <file>",
+      "steps": [
+        "关闭并重启同一库",
+        "按已确认期限继续下载",
+        "到期后关闭副本并兑现承诺"
+      ],
+      "success": "保留到期刻与暂存承诺在重启后保持",
+      "failure": "无活跃保留的副本重启后不可下载",
+      "module_ids": [
+        "web",
+        "application",
+        "persistence",
+        "execution",
+        "staging",
+        "view"
+      ],
+      "verification": "python3 examples/desk_walk.py resume"
     }
   ],
   "complexity": {

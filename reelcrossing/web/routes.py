@@ -29,16 +29,19 @@ def route(handler):
     if verb == 'GET':
         if match := re.fullmatch(RUN, path):
             return handler.json(app.view(match.group(1)))
-        if match := re.fullmatch(RUN + RECALL + '/(offers|bytes)', path):
+        if match := re.fullmatch(RUN + RECALL + '/(offers|bytes|promise)', path):
             rid, key, action = match.group(1), int(match.group(2)), match.group(3)
             if action == 'offers':
                 return handler.json(app.offers(rid, key))
+            if action == 'promise':
+                return handler.json(app.promise_plan(rid, key, handler.query_start()))
             name, data = app.download(rid, key)
             return handler.respond(data, 'application/octet-stream', filename=name + '.bin')
     if verb == 'POST':
         if match := re.fullmatch(RUN + '/(queue|tick)', path):
-            return handler.json(app.command(match.group(1), match.group(2), handler.body()))
-        if match := re.fullmatch(RUN + RECALL + '/(assign|cancel|release)', path):
+            rid, action = match.group(1), match.group(2)
+            return handler.json(app.command(rid, action, handler.body()))
+        if match := re.fullmatch(RUN + RECALL + '/(assign|cancel|release|hold|renew|return-hold|promise|promise-move)', path):
             return handler.json(app.command(match.group(1), match.group(3), handler.body(), int(match.group(2))))
         if match := re.fullmatch(RUN + '/drives' + LABEL + '/eject', path):
             return handler.json(app.command(match.group(1), 'eject', handler.body(), match.group(2)))

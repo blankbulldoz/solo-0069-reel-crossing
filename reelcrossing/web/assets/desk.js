@@ -1,4 +1,4 @@
-import {$} from './dom.js';
+import {$, action, node} from './dom.js';
 import {request} from './net.js';
 import {drives, reels, staging} from './media.js';
 import {candidatePanel, queue} from './recalls.js';
@@ -36,7 +36,7 @@ function draw(view) {
   drives(view, command);
   reels(view, command);
   staging(view.staging);
-  queue(view, preview, command);
+  queue(view, preview, command, peek, projectionOffer);
   journal(view.journal);
 }
 
@@ -52,11 +52,37 @@ function command(path, data = {}, after) {
     try {
       const response = await request(current() + path, data);
       draw(response.workspace);
-      after?.();
+      after?.(response);
     } catch (error) {
       draw(await request(current()));
       throw error;
     }
+  });
+}
+
+function projectionOffer(response) {
+  const panel = $('offers');
+  const head = node('div', null, 'section-head');
+  head.append(node('h3', `承诺投影 · #${response.recall} · ${response.start} 刻`),
+      action('收起', () => {panel.hidden = true;}));
+  const body = node('div', null, 'projection');
+  body.append(node('p', `需要 ${response.bytes} 字节 · 容量 ${response.capacity} 字节 · ${response.grantable ? '此刻可承诺' : '此刻放不下'}`,
+      response.grantable ? null : 'warn'));
+  const cells = [];
+  for (const row of response.projection) {
+    const line = node('p');
+    line.append(node('strong', `${row.at} 刻`), node('span', `余量 ${row.free} · 需要 ${row.needed}`));
+    cells.push(line);
+  }
+  body.append(...cells);
+  panel.replaceChildren(head, body);
+  panel.hidden = false;
+}
+
+function peek(path, after) {
+  return operate(async () => {
+    const response = await request(current() + path);
+    after?.(response);
   });
 }
 

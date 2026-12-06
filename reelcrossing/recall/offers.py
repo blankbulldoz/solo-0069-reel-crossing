@@ -8,7 +8,6 @@ def candidates(db, run, recall):
     item = catalog.get(db, rid, request['item'])
     reel = reels.get(db, rid, item['reel'])
     owners = drives.occupants(db, rid, reel['id'])
-    free = staging.usage(db, run)['free']
     result = []
     for drive in drives.layout(db, rid):
         plan = motion.recall_plan(drive, item, run['tick'])
@@ -19,7 +18,7 @@ def candidates(db, run, recall):
             blocked.append('reel_isolated')
         if owners - {drive['id']}:
             blocked.append('reel_claimed')
-        if item['size'] > free:
+        if not staging.dispatch_fits(db, run, item['size'], plan['until']):
             blocked.append('staging_full')
         if plan['until'] > 10**12:
             blocked.append('clock_limit')
