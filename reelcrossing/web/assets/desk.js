@@ -2,10 +2,12 @@ import {$} from './dom.js';
 import {request} from './net.js';
 import {drives, reels, staging} from './media.js';
 import {candidatePanel, queue} from './recalls.js';
+import {rangeBatches} from './ranges.js';
 import {journal} from './journal.js';
 
 let workspace;
 let busy = false;
+const pendingRanges = [];
 const dialog = $('import-dialog');
 
 function report(message) {
@@ -37,6 +39,7 @@ function draw(view) {
   reels(view, command);
   staging(view.staging);
   queue(view, preview, command);
+  rangeBatches(view, (batch) => request(current() + `/range-batches/${batch}/plan`), command);
   journal(view.journal);
 }
 
@@ -90,6 +93,29 @@ $('queue').addEventListener('submit', event => {
   const form = event.target.elements;
   command('/queue', {item:form.namedItem('item').value,priority:Number(form.priority.value),deadline:form.deadline.valueAsNumber || null},
       () => { form.deadline.value = ''; });
+});
+const rangeHelp = () => {
+  $('range-help').textContent = pendingRanges.length
+      ? `已登记 ${pendingRanges.length} 个范围：`
+        + pendingRanges.map(row => `${row.item}[${row.start},${row.end})`).join('，')
+      : '一批固定同一卷与一台驱动；先登记多个范围，再创建批次并在下表预览分窗/合窗计划。';
+};
+$('range-add').addEventListener('click', () => operate(() => {
+  const form = $('range-form').elements;
+  const start = form.start.valueAsNumber, end = form.end.valueAsNumber;
+  if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end <= start) {
+    throw new Error('范围应为对象内合法的半开坐标，且起点小于终点');
+  }
+  pendingRanges.push({item: form.namedItem('item').value, start, end});
+  rangeHelp();
+}));
+$('range-form').addEventListener('submit', event => {
+  event.preventDefault();
+  if (!pendingRanges.length) { report('请先登记至少一个范围'); return; }
+  const form = event.target.elements;
+  const payload = {reel: form.namedItem('reel').value, drive: form.namedItem('drive').value,
+    read_budget: Number(form.read_budget.value), ranges: pendingRanges.splice(0)};
+  command('/ranges', payload, rangeHelp);
 });
 const importError = message => {$('import-error').textContent = message;};
 $('import').addEventListener('click', () => {importError(''); dialog.showModal();});

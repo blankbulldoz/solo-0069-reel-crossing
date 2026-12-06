@@ -1,7 +1,7 @@
 from ..errors import Rejected
 from ..fields import number
 from ..journal import note
-from . import execution
+from . import batch_exec, execution
 
 
 def advance(db, run, by):
@@ -16,7 +16,10 @@ def advance(db, run, by):
         raise Rejected('clock_limit', '逻辑钟已达上限', 409)
     due = db.execute('SELECT * FROM tasks WHERE run=? AND until<=? ORDER BY until,drive', (rid, target)).fetchall()
     for task in due:
-        execution.finish(db, rid, task)
+        if task['batch'] is not None:
+            batch_exec.finish(db, rid, task)
+        else:
+            execution.finish(db, rid, task)
     db.execute('UPDATE runs SET tick=? WHERE id=?', (target, rid))
     note(db, rid, target, 'clock', previous=tick, settled=len(due))
     return {'tick': target, 'settled': len(due)}

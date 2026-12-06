@@ -3,7 +3,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 from .errors import Rejected
-from .schema import DDL
+from .schema import DDL, MIGRATIONS
 
 
 class Store:
@@ -13,6 +13,19 @@ class Store:
         with closing(sqlite3.connect(self.path, timeout=10)) as db:
             db.execute('PRAGMA journal_mode=WAL')
             db.executescript(DDL)
+            self._migrate(db)
+
+    @staticmethod
+    def _migrate(db):
+        columns = {row[1] for row in db.execute('PRAGMA table_info(items)')}
+        if 'blocks' not in columns:
+            for statement in MIGRATIONS:
+                try:
+                    db.execute(statement)
+                except sqlite3.OperationalError as error:
+                    if 'duplicate column name' not in str(error):
+                        raise
+            db.commit()
 
     @contextmanager
     def transaction(self, write=False):

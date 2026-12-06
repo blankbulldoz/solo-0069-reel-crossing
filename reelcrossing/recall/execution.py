@@ -16,7 +16,7 @@ def assign(db, run, recall, drive):
     rid = run['id']
     plan = chosen['plan']
     staging.reserve(db, run, recall, response['bytes'])
-    db.execute('INSERT INTO tasks VALUES(?,?,?,?,?,?)',
+    db.execute('INSERT INTO tasks(run,drive,recall,target,until,plan) VALUES(?,?,?,?,?,?)',
                (rid, drive, recall, response['reel'], plan['until'], json.dumps(plan)))
     db.execute("UPDATE recalls SET state='running' WHERE run=? AND id=?", (rid, recall))
     note(db, rid, run['tick'], 'dispatched', recall=recall, drive=drive, reel=response['reel'], plan=plan)
@@ -33,7 +33,8 @@ def eject(db, run, drive):
     until = run['tick'] + motor['unload']
     if until > 10**12:
         raise Rejected('clock_limit', '逻辑钟已达上限', 409)
-    db.execute('INSERT INTO tasks VALUES(?,?,NULL,NULL,?,?)', (rid, drive, until, '{}'))
+    db.execute('INSERT INTO tasks(run,drive,recall,target,until,plan) VALUES(?,?,NULL,?,?,?)',
+               (rid, drive, None, until, '{}'))
     note(db, rid, run['tick'], 'ejecting', drive=drive, reel=motor['reel'], until=until)
     return until
 

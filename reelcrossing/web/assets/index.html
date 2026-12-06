@@ -68,6 +68,23 @@
         <summary>操作记录 <span>最近 60 项</span></summary>
         <div id="journal" class="table-wrap"></div>
       </details>
+      <section class="range-panel" aria-labelledby="range-title">
+        <div class="section-head"><h2 id="range-title">批量范围取回</h2>
+          <span>对象内半开坐标 · 仅接受完整校验块</span></div>
+        <form id="range-form" class="queue-form">
+          <label>卷<select name="reel" required></select></label>
+          <label>驱动<select name="drive" required></select></label>
+          <label>物理读字节上限<input name="read_budget" type="number" min="1" max="262144" value="64" required></label>
+          <label>对象<select name="item" required></select></label>
+          <label>对象内起点<input name="start" type="number" min="0" required></label>
+          <label>对象内终点<input name="end" type="number" min="1" required></label>
+          <button type="button" id="range-add">登记范围</button>
+          <button type="submit" class="primary">创建范围批次</button>
+        </form>
+        <p id="range-help" class="none">一批固定同一卷与一台驱动；先登记多个范围，再创建批次并在下表预览分窗/合窗计划。</p>
+        <div id="range-offers" class="offers" hidden></div>
+        <div id="range-body" class="table-wrap"></div>
+      </section>
     </div>
   </main>
   <dialog id="import-dialog">

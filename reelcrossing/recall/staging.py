@@ -15,6 +15,12 @@ def reserve(db, run, recall, bytes_needed):
     db.execute('INSERT INTO staging(run,recall,bytes) VALUES(?,?,?)', (run['id'], recall, bytes_needed))
 
 
+def reserve_batch(db, run, batch, bytes_needed):
+    if usage(db, run)['free'] < bytes_needed:
+        raise Rejected('staging_full', '可用暂存字节不足', 409)
+    db.execute('INSERT INTO staging(run,batch,bytes) VALUES(?,?,?)', (run['id'], batch, bytes_needed))
+
+
 def discard(db, run, recall):
     db.execute('DELETE FROM staging WHERE run=? AND recall=?', (run, recall))
 
@@ -23,9 +29,11 @@ def publish(db, run, recall, body):
     db.execute('UPDATE staging SET body=? WHERE run=? AND recall=?', (body, run, recall))
 
 
-def download(db, run, recall):
-    request = requests.require(db, run, recall, 'ready')
-    row = db.execute('SELECT body FROM staging WHERE run=? AND recall=?', (run, recall)).fetchone()
+def download(db, run_id, recall):
+    request = requests.get(db, run_id, recall)
+    if request['state'] != 'ready':
+        raise Rejected('recall_state', '当前取回状态不允许下载', 409)
+    row = db.execute('SELECT body FROM staging WHERE run=? AND recall=?', (run_id, recall)).fetchone()
     return request['item'], row['body']
 
 
