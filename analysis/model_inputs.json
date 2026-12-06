@@ -1,0 +1,149 @@
+{
+  "schema": "reel-model-analysis-inputs/1",
+  "description": "卷渡候选成本模型决策分析的输入。数值取自 reelcrossing/demo.py 的样例清单与 reelcrossing/recall/motion.py 的计费语义；不参与运行。",
+  "source": {
+    "manifest": "reelcrossing/demo.py:5-22",
+    "plan": "reelcrossing/recall/motion.py:5-15",
+    "offers": "reelcrossing/recall/offers.py:5-30",
+    "execution": "reelcrossing/recall/execution.py:41-62",
+    "clock": "reelcrossing/recall/clock.py:7-22"
+  },
+  "assumptions": {
+    "clock": "整数逻辑刻；动作的 until 即模型成本之和，日志不含独立实耗时",
+    "release": "每笔完成后立即 release，使暂存不成为第二笔的阻塞项",
+    "same_drive": "先后安排在同一个驱动 D1 上执行；同卷时 D2 因 reel_claimed 不可选",
+    "cross_reel": "跨卷时若第二台驱动空闲，两个对象可并行分派，先后顺序对绝对完工时间不敏感；只有第二台驱动在决策时被占用或被同卷互斥挡住时，先后顺序才真正比较。",
+    "rates_domain": "所有速率为 1..4096 的整数（reelcrossing/library/drives.py:12）"
+  },
+  "drives": [
+    {
+      "id": "D1",
+      "load": 3,
+      "unload": 2,
+      "forward": 12,
+      "reverse": 4,
+      "read_rate": 4
+    },
+    {
+      "id": "D2",
+      "load": 2,
+      "unload": 3,
+      "forward": 8,
+      "reverse": 2,
+      "read_rate": 8
+    }
+  ],
+  "reels": [
+    {
+      "id": "RC-71",
+      "capacity": 128,
+      "recorded": 96
+    },
+    {
+      "id": "RC-82",
+      "capacity": 128,
+      "recorded": 96
+    },
+    {
+      "id": "RC-96",
+      "capacity": 96,
+      "recorded": 56
+    }
+  ],
+  "items": [
+    {
+      "id": "ridge-a",
+      "reel": "RC-71",
+      "start": 8,
+      "size": 12
+    },
+    {
+      "id": "ridge-b",
+      "reel": "RC-71",
+      "start": 20,
+      "size": 8
+    },
+    {
+      "id": "track-d",
+      "reel": "RC-71",
+      "start": 40,
+      "size": 12
+    },
+    {
+      "id": "track-e",
+      "reel": "RC-71",
+      "start": 54,
+      "size": 14
+    },
+    {
+      "id": "shore-f",
+      "reel": "RC-82",
+      "start": 0,
+      "size": 18
+    },
+    {
+      "id": "shore-g",
+      "reel": "RC-82",
+      "start": 36,
+      "size": 16
+    },
+    {
+      "id": "field-h",
+      "reel": "RC-96",
+      "start": 4,
+      "size": 12
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S1",
+      "label": "同卷相邻连读（冷启动）",
+      "why": "ridge-a 的终点 20 恰好是 ridge-b 的起点；一笔零距离定位",
+      "drive": "D1",
+      "anchor": null,
+      "a": "ridge-a",
+      "b": "ridge-b",
+      "operational": "两笔同卷，D2 恒为 reel_claimed，顺序只能落在 D1"
+    },
+    {
+      "id": "S2",
+      "label": "同卷近距离回向（带头 52）",
+      "why": "先读 track-d 把带头留在 52，再在 RC-71 内向前或向后各读一笔",
+      "drive": "D1",
+      "anchor": "track-d",
+      "a": "ridge-a",
+      "b": "ridge-b",
+      "operational": "两笔同卷，D2 恒为 reel_claimed"
+    },
+    {
+      "id": "S3",
+      "label": "同卷长回向（带头 68：一次 60 字节回向 对 两次共 72 字节）",
+      "why": "A 先读 ridge-a 只需一次 60 字节回向；B 先读 track-d 要两次回向（28+44），但先到 track-d 早 8 刻",
+      "drive": "D1",
+      "anchor": "track-e",
+      "a": "ridge-a",
+      "b": "track-d",
+      "operational": "两笔同卷，D2 恒为 reel_claimed"
+    },
+    {
+      "id": "S4",
+      "label": "换卷 RC-71 -> RC-82（带头 28）",
+      "why": "一笔顺序多付一次整卷装卸，另一笔多付一次 RC-71 内回向",
+      "drive": "D1",
+      "anchor": "ridge-b",
+      "a": "ridge-a",
+      "b": "shore-f",
+      "operational": "D2 空闲时并行分派支配两种顺序；仅当 D2 被占用时此对比成立"
+    },
+    {
+      "id": "S5",
+      "label": "换卷（冷启动，结构并列）",
+      "why": "两种顺序都只含一次装卷对和一次 8 字节正向定位，M0 成本恒等",
+      "drive": "D1",
+      "anchor": null,
+      "a": "ridge-a",
+      "b": "shore-f",
+      "operational": "同上；并列时先后只由目标刻决定"
+    }
+  ]
+}

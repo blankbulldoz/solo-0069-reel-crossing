@@ -1,0 +1,922 @@
+{
+ "S1_a_then_b": {
+  "order": [
+   "ridge-a",
+   "ridge-b"
+  ],
+  "anchor": null,
+  "drive": "D1",
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 1,
+    "read": 3
+   },
+   "from_head": 0,
+   "start": 8,
+   "end": 20,
+   "begin": 0,
+   "until": 7
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 20,
+   "tick": 7
+  },
+  "hold_running": null,
+  "offer_tick": 7,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 0,
+     "load": 0,
+     "seek": 0,
+     "read": 2
+    },
+    "from_head": 20,
+    "until": 9
+   },
+   {
+    "drive": "D2",
+    "blocked": [
+     "reel_claimed"
+    ],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 3,
+     "read": 1
+    },
+    "from_head": 0,
+    "until": 13
+   }
+  ],
+  "second_item": "ridge-b"
+ },
+ "S1_b_then_a": {
+  "order": [
+   "ridge-b",
+   "ridge-a"
+  ],
+  "anchor": null,
+  "drive": "D1",
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 2,
+    "read": 2
+   },
+   "from_head": 0,
+   "start": 20,
+   "end": 28,
+   "begin": 0,
+   "until": 7
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 28,
+   "tick": 7
+  },
+  "hold_running": null,
+  "offer_tick": 7,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 0,
+     "load": 0,
+     "seek": 5,
+     "read": 3
+    },
+    "from_head": 28,
+    "until": 15
+   },
+   {
+    "drive": "D2",
+    "blocked": [
+     "reel_claimed"
+    ],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 1,
+     "read": 2
+    },
+    "from_head": 0,
+    "until": 12
+   }
+  ],
+  "second_item": "ridge-a"
+ },
+ "S2_a_then_b": {
+  "order": [
+   "ridge-a",
+   "ridge-b"
+  ],
+  "anchor": "track-d",
+  "drive": "D1",
+  "anchor_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 4,
+    "read": 3
+   },
+   "from_head": 0,
+   "start": 40,
+   "end": 52,
+   "begin": 0,
+   "until": 10
+  },
+  "anchor_end": {
+   "drive": "D1",
+   "reel": "RC-71",
+   "head": 52
+  },
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 0,
+    "seek": 11,
+    "read": 3
+   },
+   "from_head": 52,
+   "start": 8,
+   "end": 20,
+   "begin": 10,
+   "until": 24
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 20,
+   "tick": 24
+  },
+  "hold_running": null,
+  "offer_tick": 24,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 0,
+     "load": 0,
+     "seek": 0,
+     "read": 2
+    },
+    "from_head": 20,
+    "until": 26
+   },
+   {
+    "drive": "D2",
+    "blocked": [
+     "reel_claimed"
+    ],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 3,
+     "read": 1
+    },
+    "from_head": 0,
+    "until": 30
+   }
+  ],
+  "second_item": "ridge-b"
+ },
+ "S2_b_then_a": {
+  "order": [
+   "ridge-b",
+   "ridge-a"
+  ],
+  "anchor": "track-d",
+  "drive": "D1",
+  "anchor_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 4,
+    "read": 3
+   },
+   "from_head": 0,
+   "start": 40,
+   "end": 52,
+   "begin": 0,
+   "until": 10
+  },
+  "anchor_end": {
+   "drive": "D1",
+   "reel": "RC-71",
+   "head": 52
+  },
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 0,
+    "seek": 8,
+    "read": 2
+   },
+   "from_head": 52,
+   "start": 20,
+   "end": 28,
+   "begin": 10,
+   "until": 20
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 28,
+   "tick": 20
+  },
+  "hold_running": null,
+  "offer_tick": 20,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 0,
+     "load": 0,
+     "seek": 5,
+     "read": 3
+    },
+    "from_head": 28,
+    "until": 28
+   },
+   {
+    "drive": "D2",
+    "blocked": [
+     "reel_claimed"
+    ],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 1,
+     "read": 2
+    },
+    "from_head": 0,
+    "until": 25
+   }
+  ],
+  "second_item": "ridge-a"
+ },
+ "S3_a_then_b": {
+  "order": [
+   "ridge-a",
+   "track-d"
+  ],
+  "anchor": "track-e",
+  "drive": "D1",
+  "anchor_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 5,
+    "read": 4
+   },
+   "from_head": 0,
+   "start": 54,
+   "end": 68,
+   "begin": 0,
+   "until": 12
+  },
+  "anchor_end": {
+   "drive": "D1",
+   "reel": "RC-71",
+   "head": 68
+  },
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 0,
+    "seek": 15,
+    "read": 3
+   },
+   "from_head": 68,
+   "start": 8,
+   "end": 20,
+   "begin": 12,
+   "until": 30
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 20,
+   "tick": 30
+  },
+  "hold_running": null,
+  "offer_tick": 30,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 0,
+     "load": 0,
+     "seek": 2,
+     "read": 3
+    },
+    "from_head": 20,
+    "until": 35
+   },
+   {
+    "drive": "D2",
+    "blocked": [
+     "reel_claimed"
+    ],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 5,
+     "read": 2
+    },
+    "from_head": 0,
+    "until": 39
+   }
+  ],
+  "second_item": "track-d"
+ },
+ "S3_b_then_a": {
+  "order": [
+   "track-d",
+   "ridge-a"
+  ],
+  "anchor": "track-e",
+  "drive": "D1",
+  "anchor_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 5,
+    "read": 4
+   },
+   "from_head": 0,
+   "start": 54,
+   "end": 68,
+   "begin": 0,
+   "until": 12
+  },
+  "anchor_end": {
+   "drive": "D1",
+   "reel": "RC-71",
+   "head": 68
+  },
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 0,
+    "seek": 7,
+    "read": 3
+   },
+   "from_head": 68,
+   "start": 40,
+   "end": 52,
+   "begin": 12,
+   "until": 22
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 52,
+   "tick": 22
+  },
+  "hold_running": null,
+  "offer_tick": 22,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 0,
+     "load": 0,
+     "seek": 11,
+     "read": 3
+    },
+    "from_head": 52,
+    "until": 36
+   },
+   {
+    "drive": "D2",
+    "blocked": [
+     "reel_claimed"
+    ],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 1,
+     "read": 2
+    },
+    "from_head": 0,
+    "until": 27
+   }
+  ],
+  "second_item": "ridge-a"
+ },
+ "S5_two_drive_a_then_b": {
+  "order": [
+   "ridge-a",
+   "shore-f"
+  ],
+  "anchor": null,
+  "drive": "D1",
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 1,
+    "read": 3
+   },
+   "from_head": 0,
+   "start": 8,
+   "end": 20,
+   "begin": 0,
+   "until": 7
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 20,
+   "tick": 7
+  },
+  "hold_running": null,
+  "offer_tick": 7,
+  "candidates": [
+   {
+    "drive": "D2",
+    "blocked": [],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 0,
+     "read": 3
+    },
+    "from_head": 0,
+    "until": 12
+   },
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 2,
+     "load": 3,
+     "seek": 0,
+     "read": 5
+    },
+    "from_head": 0,
+    "until": 17
+   }
+  ],
+  "second_item": "shore-f"
+ },
+ "S5_two_drive_b_then_a": {
+  "order": [
+   "shore-f",
+   "ridge-a"
+  ],
+  "anchor": null,
+  "drive": "D1",
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 0,
+    "read": 5
+   },
+   "from_head": 0,
+   "start": 0,
+   "end": 18,
+   "begin": 0,
+   "until": 8
+  },
+  "first_end": {
+   "reel": "RC-82",
+   "head": 18,
+   "tick": 8
+  },
+  "hold_running": null,
+  "offer_tick": 8,
+  "candidates": [
+   {
+    "drive": "D2",
+    "blocked": [],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 1,
+     "read": 2
+    },
+    "from_head": 0,
+    "until": 13
+   },
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 2,
+     "load": 3,
+     "seek": 1,
+     "read": 3
+    },
+    "from_head": 0,
+    "until": 17
+   }
+  ],
+  "second_item": "ridge-a"
+ },
+ "S4_d2_held_a_then_b": {
+  "order": [
+   "ridge-a",
+   "shore-f"
+  ],
+  "anchor": "ridge-b",
+  "drive": "D1",
+  "hold": {
+   "item": "hold-x",
+   "plan": {
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 0,
+     "read": 500
+    },
+    "from_head": 0,
+    "start": 0,
+    "end": 4000,
+    "begin": 0,
+    "until": 502
+   }
+  },
+  "anchor_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 2,
+    "read": 2
+   },
+   "from_head": 0,
+   "start": 20,
+   "end": 28,
+   "begin": 0,
+   "until": 7
+  },
+  "anchor_end": {
+   "drive": "D1",
+   "reel": "RC-71",
+   "head": 28
+  },
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 0,
+    "seek": 5,
+    "read": 3
+   },
+   "from_head": 28,
+   "start": 8,
+   "end": 20,
+   "begin": 7,
+   "until": 15
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 20,
+   "tick": 15
+  },
+  "hold_running": {
+   "drive": "D2",
+   "state": "occupied"
+  },
+  "offer_tick": 15,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 2,
+     "load": 3,
+     "seek": 0,
+     "read": 5
+    },
+    "from_head": 0,
+    "until": 25
+   },
+   {
+    "drive": "D2",
+    "blocked": [
+     "drive_busy"
+    ],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 0,
+     "read": 3
+    },
+    "from_head": 0,
+    "until": 20
+   }
+  ],
+  "second_item": "shore-f"
+ },
+ "S4_d2_held_b_then_a": {
+  "order": [
+   "shore-f",
+   "ridge-a"
+  ],
+  "anchor": "ridge-b",
+  "drive": "D1",
+  "hold": {
+   "item": "hold-x",
+   "plan": {
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 0,
+     "read": 500
+    },
+    "from_head": 0,
+    "start": 0,
+    "end": 4000,
+    "begin": 0,
+    "until": 502
+   }
+  },
+  "anchor_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 2,
+    "read": 2
+   },
+   "from_head": 0,
+   "start": 20,
+   "end": 28,
+   "begin": 0,
+   "until": 7
+  },
+  "anchor_end": {
+   "drive": "D1",
+   "reel": "RC-71",
+   "head": 28
+  },
+  "first_plan": {
+   "cost": {
+    "unload": 2,
+    "load": 3,
+    "seek": 0,
+    "read": 5
+   },
+   "from_head": 0,
+   "start": 0,
+   "end": 18,
+   "begin": 7,
+   "until": 17
+  },
+  "first_end": {
+   "reel": "RC-82",
+   "head": 18,
+   "tick": 17
+  },
+  "hold_running": {
+   "drive": "D2",
+   "state": "occupied"
+  },
+  "offer_tick": 17,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 2,
+     "load": 3,
+     "seek": 1,
+     "read": 3
+    },
+    "from_head": 0,
+    "until": 26
+   },
+   {
+    "drive": "D2",
+    "blocked": [
+     "drive_busy"
+    ],
+    "cost": {
+     "unload": 0,
+     "load": 2,
+     "seek": 1,
+     "read": 2
+    },
+    "from_head": 0,
+    "until": 22
+   }
+  ],
+  "second_item": "ridge-a"
+ },
+ "S4_one_drive_a_then_b": {
+  "order": [
+   "ridge-a",
+   "shore-f"
+  ],
+  "anchor": "ridge-b",
+  "drive": "D1",
+  "anchor_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 2,
+    "read": 2
+   },
+   "from_head": 0,
+   "start": 20,
+   "end": 28,
+   "begin": 0,
+   "until": 7
+  },
+  "anchor_end": {
+   "drive": "D1",
+   "reel": "RC-71",
+   "head": 28
+  },
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 0,
+    "seek": 5,
+    "read": 3
+   },
+   "from_head": 28,
+   "start": 8,
+   "end": 20,
+   "begin": 7,
+   "until": 15
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 20,
+   "tick": 15
+  },
+  "hold_running": null,
+  "offer_tick": 15,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 2,
+     "load": 3,
+     "seek": 0,
+     "read": 5
+    },
+    "from_head": 0,
+    "until": 25
+   }
+  ],
+  "second_item": "shore-f"
+ },
+ "S4_one_drive_b_then_a": {
+  "order": [
+   "shore-f",
+   "ridge-a"
+  ],
+  "anchor": "ridge-b",
+  "drive": "D1",
+  "anchor_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 2,
+    "read": 2
+   },
+   "from_head": 0,
+   "start": 20,
+   "end": 28,
+   "begin": 0,
+   "until": 7
+  },
+  "anchor_end": {
+   "drive": "D1",
+   "reel": "RC-71",
+   "head": 28
+  },
+  "first_plan": {
+   "cost": {
+    "unload": 2,
+    "load": 3,
+    "seek": 0,
+    "read": 5
+   },
+   "from_head": 0,
+   "start": 0,
+   "end": 18,
+   "begin": 7,
+   "until": 17
+  },
+  "first_end": {
+   "reel": "RC-82",
+   "head": 18,
+   "tick": 17
+  },
+  "hold_running": null,
+  "offer_tick": 17,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 2,
+     "load": 3,
+     "seek": 1,
+     "read": 3
+    },
+    "from_head": 0,
+    "until": 26
+   }
+  ],
+  "second_item": "ridge-a"
+ },
+ "S5_one_drive_a_then_b": {
+  "order": [
+   "ridge-a",
+   "shore-f"
+  ],
+  "anchor": null,
+  "drive": "D1",
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 1,
+    "read": 3
+   },
+   "from_head": 0,
+   "start": 8,
+   "end": 20,
+   "begin": 0,
+   "until": 7
+  },
+  "first_end": {
+   "reel": "RC-71",
+   "head": 20,
+   "tick": 7
+  },
+  "hold_running": null,
+  "offer_tick": 7,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 2,
+     "load": 3,
+     "seek": 0,
+     "read": 5
+    },
+    "from_head": 0,
+    "until": 17
+   }
+  ],
+  "second_item": "shore-f"
+ },
+ "S5_one_drive_b_then_a": {
+  "order": [
+   "shore-f",
+   "ridge-a"
+  ],
+  "anchor": null,
+  "drive": "D1",
+  "first_plan": {
+   "cost": {
+    "unload": 0,
+    "load": 3,
+    "seek": 0,
+    "read": 5
+   },
+   "from_head": 0,
+   "start": 0,
+   "end": 18,
+   "begin": 0,
+   "until": 8
+  },
+  "first_end": {
+   "reel": "RC-82",
+   "head": 18,
+   "tick": 8
+  },
+  "hold_running": null,
+  "offer_tick": 8,
+  "candidates": [
+   {
+    "drive": "D1",
+    "blocked": [],
+    "cost": {
+     "unload": 2,
+     "load": 3,
+     "seek": 1,
+     "read": 3
+    },
+    "from_head": 0,
+    "until": 17
+   }
+  ],
+  "second_item": "ridge-a"
+ }
+}

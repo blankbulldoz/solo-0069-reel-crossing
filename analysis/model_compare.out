@@ -1,0 +1,90 @@
+S1 同卷相邻连读（冷启动）   [drive D1, anchor None]
+  start after anchor: reel=None head=0 (anchor completes at 0)
+  A = ridge-a then ridge-b: first@7, total 9
+    ridge-a: load3+unload0+seek1(0->8,fwd)+read3+h0+rho0=7 | ridge-b: load0+unload0+seek0(20->20,none)+read2+h0+rho0=2
+  B = ridge-b then ridge-a: first@7, total 15
+    ridge-b: load3+unload0+seek2(0->20,fwd)+read2+h0+rho0=7 | ridge-a: load0+unload0+seek5(28->8,rev)+read3+h0+rho0=8
+  M0 margin (A-B) = -6   non-zero seeks A/B = 1/2   reverse seeks A/B = 0/1   mount ticks A/B = 3/3
+  forward distance A/B = 8/20   reverse distance A/B = 0/20
+  EVT one-term probe: startstop: reinforces winner; reversal: reinforces winner
+  CAL vf: nominal A wins; no other outcome anywhere in 1..4096
+  CAL vr: nominal A wins; no other outcome anywhere in 1..4096
+  CAL rr: nominal A wins; no other outcome anywhere in 1..4096
+  deadline band for ridge-b: the losing order still meets target D in [7, 8] (width 2) while the winning order misses it; outside that band the winner cannot be helped by reordering
+  EVT models: rho=1: margin -7, first A/B 7/7, total A/B 9/16  rho=2: margin -8, first A/B 7/7, total A/B 9/17  rho=3: margin -9, first A/B 7/7, total A/B 9/18
+    rho=1: ridge-b deadline band still [7, 8] (A-first now finishes it at 9, the other order at 7)
+    rho=2: ridge-b deadline band still [7, 8] (A-first now finishes it at 9, the other order at 7)
+    rho=3: ridge-b deadline band still [7, 8] (A-first now finishes it at 9, the other order at 7)
+
+S2 同卷近距离回向（带头 52）   [drive D1, anchor track-d]
+  start after anchor: reel=RC-71 head=52 (anchor completes at 10)
+  A = ridge-a then ridge-b: first@14, total 16
+    ridge-a: load0+unload0+seek11(52->8,rev)+read3+h0+rho0=14 | ridge-b: load0+unload0+seek0(20->20,none)+read2+h0+rho0=2
+  B = ridge-b then ridge-a: first@10, total 18
+    ridge-b: load0+unload0+seek8(52->20,rev)+read2+h0+rho0=10 | ridge-a: load0+unload0+seek5(28->8,rev)+read3+h0+rho0=8
+  M0 margin (A-B) = -2   non-zero seeks A/B = 1/2   reverse seeks A/B = 1/2   mount ticks A/B = 0/0
+  forward distance A/B = 0/0   reverse distance A/B = 44/52
+  EVT one-term probe: startstop: reinforces winner; reversal: reinforces winner
+  CAL vf: nominal A wins; no other outcome anywhere in 1..4096
+  CAL vr: nominal A wins; tie at 20-21,32-43
+  CAL rr: nominal A wins; no other outcome anywhere in 1..4096
+  deadline band for ridge-b: the losing order still meets target D in [20, 25] (width 6) while the winning order misses it; outside that band the winner cannot be helped by reordering
+  EVT models: rho=1: margin -3, first A/B 15/11, total A/B 17/20  rho=2: margin -4, first A/B 16/12, total A/B 18/22  rho=3: margin -5, first A/B 17/13, total A/B 19/24
+    rho=1: ridge-b deadline band still [21, 26] (A-first now finishes it at 27, the other order at 21)
+    rho=2: ridge-b deadline band still [22, 27] (A-first now finishes it at 28, the other order at 22)
+    rho=3: ridge-b deadline band still [23, 28] (A-first now finishes it at 29, the other order at 23)
+
+S3 同卷长回向（带头 68：一次 60 字节回向 对 两次共 72 字节）   [drive D1, anchor track-e]
+  start after anchor: reel=RC-71 head=68 (anchor completes at 12)
+  A = ridge-a then track-d: first@18, total 23
+    ridge-a: load0+unload0+seek15(68->8,rev)+read3+h0+rho0=18 | track-d: load0+unload0+seek2(20->40,fwd)+read3+h0+rho0=5
+  B = track-d then ridge-a: first@10, total 24
+    track-d: load0+unload0+seek7(68->40,rev)+read3+h0+rho0=10 | ridge-a: load0+unload0+seek11(52->8,rev)+read3+h0+rho0=14
+  M0 margin (A-B) = -1   non-zero seeks A/B = 2/2   reverse seeks A/B = 1/2   mount ticks A/B = 0/0
+  forward distance A/B = 20/0   reverse distance A/B = 60/72
+  EVT one-term probe: startstop: insensitive; reversal: reinforces winner
+  CAL vf: nominal A wins; B at 1-6; tie at 7-9
+  CAL vr: nominal A wins; B at 11,14-19,22-4096; tie at 7-10,12-13,20-21
+  CAL rr: nominal A wins; no other outcome anywhere in 1..4096
+  deadline band for track-d: the losing order still meets target D in [22, 34] (width 13) while the winning order misses it; outside that band the winner cannot be helped by reordering
+  EVT models: rho=1: margin -2, first A/B 19/11, total A/B 24/26  rho=2: margin -3, first A/B 20/12, total A/B 25/28  rho=3: margin -4, first A/B 21/13, total A/B 26/30
+    rho=1: track-d deadline band still [23, 35] (A-first now finishes it at 36, the other order at 23)
+    rho=2: track-d deadline band still [24, 36] (A-first now finishes it at 37, the other order at 24)
+    rho=3: track-d deadline band still [25, 37] (A-first now finishes it at 38, the other order at 25)
+
+S4 换卷 RC-71 -> RC-82（带头 28）   [drive D1, anchor ridge-b]
+  start after anchor: reel=RC-71 head=28 (anchor completes at 7)
+  A = ridge-a then shore-f: first@8, total 18
+    ridge-a: load0+unload0+seek5(28->8,rev)+read3+h0+rho0=8 | shore-f: load3+unload2+seek0(0->0,none)+read5+h0+rho0=10
+  B = shore-f then ridge-a: first@10, total 19
+    shore-f: load3+unload2+seek0(0->0,none)+read5+h0+rho0=10 | ridge-a: load3+unload2+seek1(0->8,fwd)+read3+h0+rho0=9
+  M0 margin (A-B) = -1   non-zero seeks A/B = 1/1   reverse seeks A/B = 1/0   mount ticks A/B = 5/10
+  forward distance A/B = 0/8   reverse distance A/B = 20/0
+  EVT one-term probe: startstop: insensitive; reversal: flips above at 1.00 tick/event
+  CAL vf: nominal A wins; no other outcome anywhere in 1..4096
+  CAL vr: nominal A wins; B at 1-3
+  CAL rr: nominal A wins; no other outcome anywhere in 1..4096
+  deadline band for shore-f: the losing order still meets target D in [17, 24] (width 8) while the winning order misses it; outside that band the winner cannot be helped by reordering
+  EVT models: rho=1: margin +0, first A/B 9/10, total A/B 19/19  rho=2: margin +1, first A/B 10/10, total A/B 20/19  rho=3: margin +2, first A/B 11/10, total A/B 21/19
+    rho=1: shore-f deadline band still [17, 25] (A-first now finishes it at 26, the other order at 17)
+    rho=2: ridge-a deadline band still [17, 25] (B-first now finishes it at 26, the other order at 17)
+    rho=3: ridge-a deadline band still [18, 25] (B-first now finishes it at 26, the other order at 18)
+
+S5 换卷（冷启动，结构并列）   [drive D1, anchor None]
+  start after anchor: reel=None head=0 (anchor completes at 0)
+  A = ridge-a then shore-f: first@7, total 17
+    ridge-a: load3+unload0+seek1(0->8,fwd)+read3+h0+rho0=7 | shore-f: load3+unload2+seek0(0->0,none)+read5+h0+rho0=10
+  B = shore-f then ridge-a: first@8, total 17
+    shore-f: load3+unload0+seek0(0->0,none)+read5+h0+rho0=8 | ridge-a: load3+unload2+seek1(0->8,fwd)+read3+h0+rho0=9
+  M0 margin (A-B) = +0   non-zero seeks A/B = 1/1   reverse seeks A/B = 0/0   mount ticks A/B = 8/8
+  forward distance A/B = 8/8   reverse distance A/B = 0/0
+  EVT one-term probe: startstop: insensitive; reversal: insensitive
+  CAL vf: nominal tie wins; no other outcome anywhere in 1..4096
+  CAL vr: nominal tie wins; no other outcome anywhere in 1..4096
+  CAL rr: nominal tie wins; no other outcome anywhere in 1..4096
+  deadline band for shore-f: the losing order still meets target D in [8, 16] (width 9) while the winning order misses it; outside that band the winner cannot be helped by reordering
+  EVT models: rho=1: margin +0, first A/B 7/8, total A/B 17/17  rho=2: margin +0, first A/B 7/8, total A/B 17/17  rho=3: margin +0, first A/B 7/8, total A/B 17/17
+    rho=1: shore-f deadline band still [8, 16] (A-first now finishes it at 17, the other order at 8)
+    rho=2: shore-f deadline band still [8, 16] (A-first now finishes it at 17, the other order at 8)
+    rho=3: shore-f deadline band still [8, 16] (A-first now finishes it at 17, the other order at 8)
+
