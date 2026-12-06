@@ -2,7 +2,7 @@ import {$, action, node} from './dom.js';
 
 const driveState = {empty:'空闲', parked:'已挂卷', occupied:'执行中'};
 
-export function drives(workspace, command) {
+export function drives(workspace, command, inspect) {
   const busy = workspace.drives.filter(row => row.until != null).length;
   $('drive-summary').textContent = `${busy} / ${workspace.drives.length} 台执行中`;
   $('next').disabled = busy === 0;
@@ -21,7 +21,18 @@ export function drives(workspace, command) {
     const location = reel ? `${reel.id} · 带头 ${drive.head}` : '空仓';
     meta.append(node('span', drive.until == null ? location : `${location} · ${drive.until} 刻结束`));
     if (drive.target) meta.lastChild.append(document.createElement('br'), `目标 ${drive.target}`);
-    if (reel && drive.until == null) meta.append(action('卸卷', () => command(`/drives/${drive.id}/eject`)));
+    const waiting = workspace.inspection_owners?.drives?.[drive.id];
+    if (waiting) {
+      const note = node('span', `巡检 #${waiting.inspection} 等待 · 目标卷 ${waiting.reel}`,
+          `pill ${waiting.inspection ? 'running' : ''}`);
+      note.title = '巡检等待期间驱动不接取回；目标卷已归该巡检，其他驱动也不能同时挂载。';
+      meta.lastChild.append(document.createElement('br'), note);
+    }
+    if (drive.until == null) {
+      if (reel) meta.append(action('卸卷', () => command(`/drives/${drive.id}/eject`)));
+      if (waiting) meta.append(action('开始巡检', () => command(`/inspections/${waiting.inspection}/start`, {},
+          () => inspect?.())));
+    }
     card.append(head, rail, meta);
     return card;
   }));
@@ -41,7 +52,8 @@ export function reels(workspace, command) {
     const header = node('header');
     const holder = workspace.drives.find(d => d.reel === reel.id || d.target === reel.id);
     const isolated = reel.stock === 'isolated';
-    const state = isolated ? '已隔离' : holder ? `驱动 ${holder.id}` : '在架';
+    const inspection = workspace.inspection_owners?.reels?.[reel.id];
+    const state = isolated ? '已隔离' : holder ? `驱动 ${holder.id}` : inspection ? `巡检 #${inspection.inspection}` : '在架';
     header.append(node('strong', reel.id), node('span', state, `pill ${isolated ? 'isolated' : ''}`));
     const rail = node('div', null, 'reel-rail');
     const items = workspace.items.filter(item => item.reel === reel.id);
@@ -52,6 +64,13 @@ export function reels(workspace, command) {
     for (const [start,end] of reel.faults) rail.append(mark(start,end,reel.capacity,'坏段','fault'));
     const bottom = node('div', null, 'drive-meta');
     bottom.append(node('span', `${reel.recorded} / ${reel.capacity} 字节`));
+    const gate = workspace.inspection_gates?.[reel.id];
+    if (inspection) {
+      const note = node('span', `巡检归驱动 ${inspection.drive} · 卷仍未知`, 'pill running');
+      note.title = '卷在巡检等待期间就已归该巡检，隔离和取回都要等它完成或撤回。';
+      bottom.append(note);
+    }
+    if (gate) bottom.append(node('span', `必查未核实 ${gate}`, 'pill failed'));
     if (!holder) bottom.append(action(isolated ? '归架' : '隔离', () => command(`/reels/${reel.id}/${isolated ? 'return' : 'isolate'}`)));
     card.append(header, rail, bottom);
     return card;

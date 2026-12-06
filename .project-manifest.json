@@ -81,6 +81,15 @@
         "reelcrossing/projection.py",
         "reelcrossing/journal.py"
       ]
+    },
+    {
+      "id": "inspection",
+      "responsibility": "卷体巡检的区间选择、驱动轨迹与读数证据",
+      "source_paths": [
+        "reelcrossing/inspection/plan.py",
+        "reelcrossing/inspection/service.py",
+        "reelcrossing/inspection/requests.py"
+      ]
     }
   ],
   "workflows": [
@@ -321,6 +330,30 @@
         "view"
       ],
       "verification": "python3 examples/desk_walk.py recovery"
+    },
+    {
+      "id": "inspect",
+      "name": "卷体巡检",
+      "entry": "POST /reel/api/runs/<run>/inspect_preview",
+      "steps": [
+        "选定卷、驱动、结束刻与带权区间",
+        "先满足必查再提高加权覆盖",
+        "复用同一驱动机械参数执行"
+      ],
+      "success": "小清单可复算最优，坏段只影响所在片断",
+      "failure": "必查未完整核验不能归架或取回",
+      "module_ids": [
+        "web",
+        "application",
+        "catalog",
+        "media",
+        "planning",
+        "execution",
+        "view",
+        "persistence",
+        "inspection"
+      ],
+      "verification": "python3 examples/desk_walk.py inspect"
     }
   ],
   "complexity": {
@@ -334,7 +367,11 @@
       "目录摘要和坏段归因",
       "逻辑时钟跨进程恢复",
       "同一对象活跃唯一",
-      "卷隔离与归架"
+      "卷隔离与归架",
+      "巡检区间加权覆盖",
+      "两条扫读轨迹比较",
+      "坏段局部归因而非全区间失败",
+      "巡检等待的卷驱动归属"
     ]
   }
 }

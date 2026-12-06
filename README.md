@@ -22,6 +22,7 @@ python3 -m reelcrossing
 | 驱动 | `id`、`load`、`unload`（刻）、`forward`、`reverse`、`read_rate`（字节/刻） |
 | 卷 | `id`、`image_hex`（连续十六进制）、可选 `capacity` 与 `faults`（半开区间对） |
 | 对象 | `id`、`reel`、`start`、`size`、可选 `sha256`（64 位小写十六进制） |
+| 巡检样例 | `reel`、`drive`、`finish`、`intervals`；区间项含 `start`、`end`、可选 `weight`（1–1000）与 `required` |
 
 容量和带位使用整数实际字节；时间使用整数逻辑刻。导入上限为 12 个卷、每卷 65536 个映像字节、6 台驱动、128 个对象。坏段至多 64 项每卷。暂存容量最大 262144 字节。
 
@@ -41,6 +42,10 @@ python3 -m reelcrossing
 | POST | `/runs/<run>/tick` | 可选 `ticks`；空表推进到下一完成点 |
 | POST | `/runs/<run>/drives/<drive>/eject` | 安排空闲驱动卸卷 |
 | POST | `/runs/<run>/reels/<reel>/isolate`、`/runs/<run>/reels/<reel>/return` | 隔离或归架 |
+| POST | `/runs/<run>/inspect_preview` | `reel`、`drive`、`finish`、`intervals`；返回区间解、两条扫读轨迹、成本与归属阻塞 |
+| POST | `/runs/<run>/inspect` | 同上，安排一笔待执行巡检，返回 `inspection` |
+| POST | `/runs/<run>/inspections/<inspection>/start`、`/cancel` | 开始或撤回待执行巡检 |
+| GET | `/runs/<run>` | 工作区；`inspections` 含区间、方案与逐段证据，`inspection_owners` 与 `inspection_gates` 解释归属和归架闸门 |
 
 ## 验证
 
@@ -49,4 +54,13 @@ python3 -m compileall -q reelcrossing
 python3 examples/desk_walk.py all
 ```
 
-演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget` 或 `recovery`。产品规则见 `PROJECT_SPEC.md`。正式自动化测试套件暂缓。
+演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget`、`inspect` 或 `recovery`。产品规则见 `PROJECT_SPEC.md`。正式自动化测试套件暂缓。
+
+## 卷体巡检
+
+浏览器台的「卷体巡检」面板选卷、驱动、结束刻与区间，可先「复算方案」查看每段读到哪里、坏段在哪、哪些坐标仍未知，再安排巡检。样例 `RC-71` 自动附带两档预算：
+
+- 结束刻 11：只能完整核验近端必查 `[24,32)`（权重 6），远端 `[62,72)` 留待后续。
+- 结束刻 20：两条扫读轨迹都能完成近端与远端；升序轨迹 10 刻、倒序轨迹 23 刻，规划器选较快的升序，加权覆盖 88。
+
+巡检读取实际写入前缀；坏段只把所在片断标成坏读，`[88,90)` 之后的坐标保持未知。巡检不占暂存配额，只留坐标、核验状态和必要证据。等待中的巡检就已经持有目标卷和驱动，工作台会标出归属；必查未完整核验前，该卷不能归架，也不能作为取回对象。

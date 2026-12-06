@@ -2,6 +2,7 @@ from . import projection
 from .errors import Rejected
 from .fields import number, obj
 from .library import intake, stock
+from .inspection import service as inspections
 from .recall import clock, execution, offers, requests, staging
 from .store import run_row
 
@@ -37,7 +38,8 @@ class Workbench:
         with self.store.transaction(write=True) as db:
             run = run_row(db, rid)
             action_result = apply(db, run, action, data, key)
-            db.execute('UPDATE runs SET revision=revision+1 WHERE id=?', (rid,))
+            if action != 'inspect_preview':
+                db.execute('UPDATE runs SET revision=revision+1 WHERE id=?', (rid,))
             return {'result': action_result, 'workspace': projection.workspace(db, run_row(db, rid))}
 
 
@@ -51,6 +53,14 @@ def apply(db, run, action, data, key):
         if revision != run['revision']:
             raise Rejected('stale_offer', '演练已变化，请重新预览候选', 409)
         return execution.assign(db, run, key, data.get('drive'))
+    if action == 'inspect_preview':
+        return inspections.preview(db, run, data)
+    if action == 'inspect':
+        return {'inspection': inspections.schedule(db, run, data)}
+    if action == 'inspect_start':
+        return {'inspection': key, 'plan': inspections.dispatch(db, run, key)}
+    if action == 'inspect_cancel':
+        return inspections.cancel(db, run, key)
     if action == 'cancel':
         return requests.close(db, run, key, 'queued', 'cancelled')
     if action == 'release':

@@ -3,7 +3,7 @@ import {api} from './net.js';
 
 const labels = {queued:'待分派',running:'执行中',ready:'可下载',failed:'失败',released:'已释放',cancelled:'已撤回'};
 const priority = {1:'紧急', 2:'常规',3:'低'};
-const blocked = {drive_busy:'驱动正忙',reel_isolated:'卷已隔离',reel_claimed:'卷被其他驱动持有',staging_full:'暂存不足',clock_limit:'超出逻辑钟上限'};
+const blocked = {drive_busy:'驱动正忙',reel_isolated:'卷已隔离',reel_claimed:'卷被其他驱动持有',staging_full:'暂存不足',clock_limit:'超出逻辑钟上限',inspection_planned:'驱动有巡检等待',inspection_gate:'必查区间未完整核验'};
 
 export function queue(workspace, preview, command) {
   const form = $('queue');

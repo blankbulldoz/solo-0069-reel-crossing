@@ -3,6 +3,7 @@ import {request} from './net.js';
 import {drives, reels, staging} from './media.js';
 import {candidatePanel, queue} from './recalls.js';
 import {journal} from './journal.js';
+import {inspections, inspectionPlan} from './inspection.js';
 
 let workspace;
 let busy = false;
@@ -33,10 +34,11 @@ function draw(view) {
   $('run-title').textContent = view.title;
   $('tick').textContent = view.tick;
   $('offers').hidden = true;
-  drives(view, command);
+  drives(view, command, refresh);
   reels(view, command);
   staging(view.staging);
   queue(view, preview, command);
+  inspections(view, previewInspection, command);
   journal(view.journal);
 }
 
@@ -60,6 +62,37 @@ function command(path, data = {}, after) {
   });
 }
 
+function refresh() {
+  return operate(async () => { draw(await request(current())); });
+}
+
+function inspectionInput() {
+  const form = $('inspection').elements;
+  let intervals;
+  try {
+    intervals = JSON.parse(form.namedItem('intervals').value);
+  } catch {
+    throw new Error('区间应为 JSON 数组，每项含 start、end、weight 与可选 required');
+  }
+  if (!Array.isArray(intervals)) throw new Error('区间应为 JSON 数组');
+  if (!intervals.length) throw new Error('至少需要一个巡检区间');
+  const required = form.namedItem('required').checked;
+  return {reel:form.namedItem('reel').value, drive:form.namedItem('drive').value,
+          finish:form.namedItem('finish').valueAsNumber,
+          intervals:intervals.map(row => ({...row, required:row.required ?? required}))};
+}
+
+function previewInspection() {
+  const report = message => {$('inspection-error').textContent = message ?? '';};
+  return operate(async () => {
+    report('');
+    try { inspectionPlan((await request(current() + '/inspect_preview', inspectionInput())).result); }
+    catch (error) { $('inspection-plan').hidden = true; throw error; }
+  }, report);
+}
+
+$('inspection-preview').addEventListener('click', previewInspection);
+
 function preview(id) {
   return operate(async () => {
     const base = `/recalls/${id}`;
@@ -70,8 +103,17 @@ function preview(id) {
 
 function sample() {
   return operate(async () => {
-    const result = await request('/runs', await request('/sample'));
+    const sample = await request('/sample');
+    const result = await request('/runs', sample);
     await refreshIndex(result.id);
+    if (sample.inspections?.length) {
+      const mode = $('inspection').elements.namedItem('finish');
+      const spec = sample.inspections[Number(mode.dataset.budget ?? 0) % sample.inspections.length];
+      $('inspection').elements.namedItem('reel').value = spec.reel;
+      $('inspection').elements.namedItem('drive').value = spec.drive;
+      $('inspection').elements.namedItem('finish').value = spec.finish;
+      $('inspection').elements.namedItem('intervals').value = JSON.stringify(spec.intervals, null, 2);
+    }
   });
 }
 
@@ -84,6 +126,18 @@ $('next').addEventListener('click', () => command('/tick'));
 $('advance').addEventListener('submit', event => {
   event.preventDefault();
   command('/tick', {ticks:event.target.elements.ticks.valueAsNumber});
+});
+$('inspection').addEventListener('submit', event => {
+  event.preventDefault();
+  const report = message => {$('inspection-error').textContent = message ?? '';};
+  operate(async () => {
+    report('');
+    try {
+      const turn = await request(current() + '/inspect', inspectionInput());
+      $('inspection-plan').hidden = true;
+      draw(turn.workspace);
+    } catch (error) { draw(await request(current())); throw error; }
+  }, report);
 });
 $('queue').addEventListener('submit', event => {
   event.preventDefault();

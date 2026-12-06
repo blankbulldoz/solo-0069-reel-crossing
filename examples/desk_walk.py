@@ -201,6 +201,63 @@ def budget(desk):
     assert not desk.offers(c)['candidates'][0]['blocked']
 
 
+def inspect(desk):
+    config = desk.sample()
+    near = {'id':'near','start':24,'end':32,'weight':6,'required':True}
+    far = {'id':'far','start':62,'end':72,'weight':4,'required':False}
+    base = {'reel':'RC-71','drive':'D1','intervals':[near,far]}
+    tight = desk.at('/inspect_preview', {**base,'finish':11})['result']
+    roomy = desk.at('/inspect_preview', {**base,'finish':20})['result']
+    assert tight['solution']['required_done'] == ['near']
+    assert tight['solution']['weighted_coverage'] == 48
+    assert roomy['solution']['required_done'] == ['near']
+    assert roomy['solution']['read_intervals'] == ['near','far']
+    assert roomy['solution']['weighted_coverage'] == 88
+    assert roomy['trajectory']['until'] <= 20
+    # 安排近端单段巡检，等待期间卷和驱动都有明确归属
+    plan = desk.at('/inspect', {**base,'finish':11,'intervals':[near]})['result']
+    key = plan['inspection']
+    view = desk.at()
+    assert view['inspection_owners']['reels']['RC-71']['inspection'] == key
+    assert view['inspection_owners']['drives']['D1']['inspection'] == key
+    queued = desk.queue('ridge-a')
+    assert 'inspection_planned' in next(x for x in desk.offers(queued)['candidates'] if x['drive']=='D1')['blocked']
+    desk.at(f'/inspections/{key}/start', {})
+    view = desk.at('/tick', {'ticks':11})['workspace']
+    done = view['inspections'][0]
+    assert done['state'] == 'done'
+    assert done['evidence']['marks'][0]['read'] == [24,32]
+    assert view['drives'][0]['head'] == 32
+    # 巡检只用坐标与证据，不占暂存配额
+    assert view['staging'] == {'ready':0,'reserved':0,'free':30,'capacity':30}
+    # 第二次巡检可复用已核验的近端，只补读远端
+    second = desk.at('/inspect_preview', {**base,'finish':40, 'intervals':[near,far]})['result']
+    assert second['solution']['prior_intervals'] == ['near']
+    assert second['solution']['read_intervals'] == ['far']
+    # 只读到的坐标才进入已知集合，未读远端不入账
+    assert [(row['start'],row['end']) for row in done['known']] == [(24,32)]
+    # 坏段只把所在区间标成坏读，不拖累无关区间，也不成为归架依据
+    faulted = desk.at('/inspect', {'reel':'RC-71','drive':'D1','finish':60,'intervals':[
+        {'id':'across','start':86,'end':92,'weight':2,'required':True}]})['result']['inspection']
+    desk.at(f'/inspections/{faulted}/start', {})
+    view = desk.at('/tick', {'ticks':60})['workspace']
+    evidence = view['inspections'][-1]['evidence']['marks'][0]
+    assert evidence['read'] == [86,88] and evidence['issue'] == 88 and evidence['state']=='fault'
+    assert view['inspection_gates'] == {'RC-71':'0/1'}
+    assert desk.at(f'/recalls/{queued}/offers')['gate']['gated']
+    desk.at('/drives/D1/eject', {})
+    desk.at('/tick', {'ticks':10})
+    desk.at('/reels/RC-71/isolate', {})
+    assert desk.at('/reels/RC-71/return', {}, 409)['code'] == 'inspection_gate'
+    # 只报告有界方案已证实部分
+    big = [{'id':f's{i}','start':i*3,'end':i*3+2,'weight':1+(i%3),'required':i%2==0} for i in range(18)]
+    preview = desk.at('/inspect_preview', {'reel':'RC-82','drive':'D2','finish':200,'intervals':big})['result']
+    assert preview['solution']['search']['optimal'] is False
+    assert preview['solution']['search']['subsets'] > preview['solution']['search']['limit']
+    assert preview['solution']['search']['evaluated'] < preview['solution']['search']['subsets']
+    assert preview['solution']['coverage_bytes'] <= 36
+
+
 def recovery(database):
     with service(database) as url:
         desk = Desk(url)
@@ -217,7 +274,7 @@ def recovery(database):
         assert [x['kind'] for x in desk.at()['journal']][:3] == ['clock','ready','dispatched']
 
 
-WALKS = {fn.__name__:fn for fn in (workspace,intake,queue,offer,assign,settle,faults,download,withdraw,cartridge,budget,recovery)}
+WALKS = {fn.__name__:fn for fn in (workspace,intake,queue,offer,assign,settle,faults,download,withdraw,cartridge,budget,inspect,recovery)}
 
 
 def main():

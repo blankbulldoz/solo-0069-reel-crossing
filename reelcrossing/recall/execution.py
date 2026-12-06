@@ -2,6 +2,7 @@ import json
 
 from ..errors import Rejected
 from ..journal import note
+from ..inspection import service as inspections
 from ..library import catalog, drives, media
 from . import offers, staging
 
@@ -13,6 +14,8 @@ def assign(db, run, recall, drive):
         raise Rejected('drive_missing', '未找到驱动', 404)
     if chosen['blocked']:
         raise Rejected(chosen['blocked'][0], '当前驱动无法执行这笔取回，请刷新候选', 409)
+    if response['gate']['gated']:
+        raise Rejected('inspection_gate', '巡检未完整核验必查区间，暂不能归架取回', 409)
     rid = run['id']
     plan = chosen['plan']
     staging.reserve(db, run, recall, response['bytes'])
@@ -40,7 +43,14 @@ def eject(db, run, drive):
 
 def finish(db, run, task):
     drive, recall, target, tick = (task[key] for key in ('drive', 'recall', 'target', 'until'))
+    payload = json.loads(task['plan'])
     db.execute('DELETE FROM tasks WHERE run=? AND drive=?', (run, drive))
+    if payload.get('kind') == 'inspection':
+        solution = payload['solution']
+        inspections.finish(db, run, task, payload)
+        db.execute('UPDATE drives SET reel=?,head=? WHERE run=? AND id=?',
+                   (target, solution['final_head'], run, drive))
+        return
     if recall is None:
         db.execute('UPDATE drives SET reel=NULL,head=0 WHERE run=? AND id=?', (run, drive))
         note(db, run, tick, 'ejected', drive=drive)

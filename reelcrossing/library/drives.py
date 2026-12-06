@@ -22,7 +22,9 @@ def get(db, run, drive):
 def occupants(db, run, reel):
     mounted = db.execute('SELECT id FROM drives WHERE run=? AND reel=?', (run, reel)).fetchone()
     arriving = db.execute('SELECT drive FROM tasks WHERE run=? AND target=?', (run, reel)).fetchone()
-    return {row[0] for row in (mounted, arriving) if row is not None}
+    planned = db.execute("SELECT drive FROM inspections WHERE run=? AND reel=? AND state='planned'",
+                         (run, reel)).fetchone()
+    return {row[0] for row in (mounted, arriving, planned) if row is not None}
 
 
 def layout(db, run):

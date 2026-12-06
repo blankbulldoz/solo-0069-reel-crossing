@@ -64,6 +64,23 @@
           <div id="reels"></div>
         </section>
       </div>
+      <section class="inspection-panel" aria-labelledby="inspection-title">
+        <div class="section-head"><h2 id="inspection-title">卷体巡检</h2><span id="inspection-summary">先核验必查区间，再看加权覆盖</span></div>
+        <form id="inspection" class="inspection-form">
+          <label>卷<select name="reel" required></select></label>
+          <label>驱动<select name="drive" required></select></label>
+          <label>结束刻<input name="finish" type="number" min="1" max="1000000000000" required></label>
+          <label class="grow">待查区间<textarea name="intervals" rows="3" spellcheck="false" required>[{"id":"near","start":24,"end":32,"weight":6,"required":true},{"id":"far","start":62,"end":72,"weight":4,"required":false}]</textarea></label>
+          <label class="check"><input name="required" type="checkbox"> 全部标记为必查</label>
+          <div class="inspection-actions">
+            <button type="button" id="inspection-preview">复算方案</button>
+            <button class="primary" type="submit">安排巡检</button>
+          </div>
+        </form>
+        <div id="inspection-error" class="warn" role="status" aria-live="polite"></div>
+        <div id="inspection-plan" class="inspection-plan" hidden></div>
+        <div id="inspection-body" class="table-wrap"></div>
+      </section>
       <details class="journal-panel" open>
         <summary>操作记录 <span>最近 60 项</span></summary>
         <div id="journal" class="table-wrap"></div>

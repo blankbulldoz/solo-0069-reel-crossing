@@ -43,6 +43,21 @@ CREATE TABLE IF NOT EXISTS staging (
     run TEXT NOT NULL, recall INTEGER NOT NULL, bytes INTEGER NOT NULL, body BLOB,
     PRIMARY KEY (run,recall), FOREIGN KEY (run,recall) REFERENCES recalls(run,id)
 );
+CREATE TABLE IF NOT EXISTS inspections (
+    id INTEGER PRIMARY KEY, run TEXT NOT NULL, reel TEXT NOT NULL, drive TEXT NOT NULL,
+    created INTEGER NOT NULL, finish INTEGER NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('planned','running','done','cancelled')),
+    plan TEXT NOT NULL, evidence TEXT,
+    UNIQUE(run,id), FOREIGN KEY (run,reel) REFERENCES reels(run,id),
+    FOREIGN KEY (run,drive) REFERENCES drives(run,id)
+);
+CREATE INDEX IF NOT EXISTS inspections_run ON inspections(run,reel,state);
+CREATE TABLE IF NOT EXISTS reel_reads (
+    run TEXT NOT NULL, reel TEXT NOT NULL, inspection INTEGER NOT NULL,
+    start INTEGER NOT NULL, end INTEGER NOT NULL, outcome TEXT NOT NULL,
+    bad INTEGER, evidence TEXT,
+    PRIMARY KEY (run,reel,inspection,start)
+);
 CREATE TABLE IF NOT EXISTS journal (
     seq INTEGER PRIMARY KEY, run TEXT NOT NULL REFERENCES runs(id),
     tick INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL

@@ -19,4 +19,14 @@ def manifest():
             {'id': 'shore-g', 'reel': 'RC-82', 'start': 36, 'size': 16},
             {'id': 'field-h', 'reel': 'RC-96', 'start': 4, 'size': 12},
         ],
+        'inspections': [
+            {'reel': 'RC-71', 'drive': 'D1', 'finish': 11, 'intervals': [
+                {'id': 'near', 'start': 24, 'end': 32, 'weight': 6, 'required': True},
+                {'id': 'far', 'start': 62, 'end': 72, 'weight': 4, 'required': False},
+            ]},
+            {'reel': 'RC-71', 'drive': 'D1', 'finish': 20, 'intervals': [
+                {'id': 'near', 'start': 24, 'end': 32, 'weight': 6, 'required': True},
+                {'id': 'far', 'start': 62, 'end': 72, 'weight': 4, 'required': False},
+            ]},
+        ],
     }
