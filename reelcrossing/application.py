@@ -1,6 +1,7 @@
 from . import projection
 from .errors import Rejected
 from .fields import number, obj
+from .journal import events as journal_events
 from .library import intake, stock
 from .recall import clock, execution, offers, requests, staging
 from .store import run_row
@@ -22,6 +23,11 @@ class Workbench:
     def view(self, rid):
         with self.store.transaction() as db:
             return projection.workspace(db, run_row(db, rid))
+
+    def journal(self, rid):
+        with self.store.transaction() as db:
+            run_row(db, rid)
+            return journal_events(db, rid)
 
     def offers(self, rid, recall):
         with self.store.transaction() as db:
@@ -56,7 +62,8 @@ def apply(db, run, action, data, key):
     if action == 'release':
         return staging.release(db, run, key)
     if action == 'eject':
-        return {'until': execution.eject(db, run, key)}
+        ejected = execution.eject(db, run, key)
+        return ejected if run['arm_mode'] else {'until': ejected}
     if action in ('isolate', 'return'):
         return stock.change(db, run, key, action == 'isolate')
     raise Rejected('action', '未找到该操作', 404)

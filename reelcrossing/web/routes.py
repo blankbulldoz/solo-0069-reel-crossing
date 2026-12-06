@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urlsplit
 
-from ..demo import manifest
+from ..demo import arm_manifest, manifest
 from ..errors import Rejected
 
 
@@ -21,12 +21,16 @@ def route(handler):
     path = path[len(PREFIX):]
     if path == '/sample' and verb == 'GET':
         return handler.json(manifest())
+    if path == '/arm-sample' and verb == 'GET':
+        return handler.json(arm_manifest())
     if path == '/runs':
         if verb == 'GET':
             return handler.json(app.runs())
         if verb == 'POST':
             return handler.json(app.open(handler.body()), 201)
     if verb == 'GET':
+        if match := re.fullmatch(RUN + r'/journal', path):
+            return handler.json(app.journal(match.group(1)))
         if match := re.fullmatch(RUN, path):
             return handler.json(app.view(match.group(1)))
         if match := re.fullmatch(RUN + RECALL + '/(offers|bytes)', path):

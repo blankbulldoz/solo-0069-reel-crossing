@@ -222,13 +222,20 @@ WALKS = {fn.__name__:fn for fn in (workspace,intake,queue,offer,assign,settle,fa
 
 def main():
     parser = argparse.ArgumentParser(description='通过真实 HTTP 接口逐段演练卷渡')
-    parser.add_argument('workflow', choices=[*WALKS,'all'])
+    parser.add_argument('workflow', choices=[*WALKS, 'arm', 'all'])
     key = parser.parse_args().workflow
-    for name in WALKS if key == 'all' else [key]:
+    names = [*WALKS] if key == 'all' else [key]
+    if key == 'all':
+        names.append('arm')
+    for name in names:
         with TemporaryDirectory(prefix='reel-walk-') as tmp:
             database = Path(tmp) / 'desk.sqlite3'
             if name == 'recovery':
                 recovery(database)
+            elif name == 'arm':
+                sys.path.insert(0, str(Path(__file__).resolve().parent))
+                from arm_walk import run_arm_demo
+                run_arm_demo(database, verbose=False)
             else:
                 with service(database) as url:
                     desk = Desk(url)

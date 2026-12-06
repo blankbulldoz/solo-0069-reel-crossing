@@ -3,6 +3,7 @@ import {request} from './net.js';
 import {drives, reels, staging} from './media.js';
 import {candidatePanel, queue} from './recalls.js';
 import {journal} from './journal.js';
+import {armPanel} from './arm.js';
 
 let workspace;
 let busy = false;
@@ -35,6 +36,7 @@ function draw(view) {
   $('offers').hidden = true;
   drives(view, command);
   reels(view, command);
+  armPanel(view);
   staging(view.staging);
   queue(view, preview, command);
   journal(view.journal);
@@ -96,6 +98,9 @@ $('import').addEventListener('click', () => {importError(''); dialog.showModal()
 $('close-import').addEventListener('click', () => dialog.close());
 $('fill').addEventListener('click', () => operate(async () => {
   $('manifest').value = JSON.stringify(await request('/sample'),null,2);
+}, importError));
+$('fill-arm').addEventListener('click', () => operate(async () => {
+  $('manifest').value = JSON.stringify(await request('/arm-sample'), null, 2);
 }, importError));
 $('import-form').addEventListener('submit', event => {
   event.preventDefault();

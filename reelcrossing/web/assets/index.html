@@ -46,6 +46,12 @@
           <dl id="capacity-totals" class="capacity-totals"></dl>
         </section>
       </div>
+      <section id="arm-panel" class="arm-panel" hidden>
+        <div class="section-head"><h2 id="arm-title">共享机械臂</h2><span id="arm-summary"></span></div>
+        <div id="arm-active" class="arm-active"></div>
+        <div id="arm-queue" class="table-wrap"></div>
+        <p id="arm-policy" class="arm-policy"></p>
+      </section>
       <div class="action-deck">
         <section class="queue-panel" aria-labelledby="queue-title">
           <div class="section-head"><h2 id="queue-title">取回队列</h2><span id="queue-summary"></span></div>
@@ -77,7 +83,7 @@
       <label for="manifest">卷映像、驱动参数与对象目录（JSON）</label>
       <textarea id="manifest" name="manifest" rows="13" spellcheck="false" required></textarea>
       <p id="import-error" role="status" aria-live="polite"></p>
-      <div class="dialog-actions"><button type="button" id="fill">载入样例清单</button><button type="button" id="close-import">关闭</button><button class="primary">创建演练</button></div>
+      <div class="dialog-actions"><button type="button" id="fill">载入样例清单</button><button type="button" id="fill-arm">载入共享臂换卷样例</button><button type="button" id="close-import">关闭</button><button class="primary">创建演练</button></div>
     </form>
   </dialog>
 </body>

@@ -22,7 +22,9 @@ def get(db, run, drive):
 def occupants(db, run, reel):
     mounted = db.execute('SELECT id FROM drives WHERE run=? AND reel=?', (run, reel)).fetchone()
     arriving = db.execute('SELECT drive FROM tasks WHERE run=? AND target=?', (run, reel)).fetchone()
-    return {row[0] for row in (mounted, arriving) if row is not None}
+    arm_claim = db.execute('SELECT drive FROM arm_moves WHERE run=? AND reel=? AND status<>?',
+                           (run, reel, 'done')).fetchone()
+    return {row[0] for row in (mounted, arriving, arm_claim) if row is not None}
 
 
 def layout(db, run):

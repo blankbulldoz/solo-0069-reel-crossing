@@ -21,7 +21,13 @@ export function drives(workspace, command) {
     const location = reel ? `${reel.id} · 带头 ${drive.head}` : '空仓';
     meta.append(node('span', drive.until == null ? location : `${location} · ${drive.until} 刻结束`));
     if (drive.target) meta.lastChild.append(document.createElement('br'), `目标 ${drive.target}`);
-    if (reel && drive.until == null) meta.append(action('卸卷', () => command(`/drives/${drive.id}/eject`)));
+    const armMove = workspace.arm?.moves?.find(move => move.drive === drive.id && move.status !== 'done');
+    if (armMove) {
+      const phase = armMove.status === 'running' ? '机械臂动作中' : '机械臂排队';
+      meta.lastChild.append(document.createElement('br'),
+        `臂 seq${armMove.seq} ${armMove.kind === 'unload' ? '卸' : '装'} · ${phase}`);
+    }
+    if (reel && drive.until == null && !armMove) meta.append(action('卸卷', () => command(`/drives/${drive.id}/eject`)));
     card.append(head, rail, meta);
     return card;
   }));

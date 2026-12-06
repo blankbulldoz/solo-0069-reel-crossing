@@ -6,7 +6,7 @@ from ..journal import note
 from ..library import catalog
 
 
-FIELDS = 'id,item,priority,deadline,created,state,finished,failure'
+FIELDS = 'id,item,priority,deadline,created,state,finished,failure,drive'
 
 
 def enqueue(db, run, data):

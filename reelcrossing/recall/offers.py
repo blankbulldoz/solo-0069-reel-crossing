@@ -1,8 +1,10 @@
 from ..library import catalog, drives, reels
-from . import motion, requests, staging
+from . import arm, motion, requests, staging
 
 
 def candidates(db, run, recall):
+    if arm.enabled(run):
+        return arm.candidates(db, run, recall)
     rid = run['id']
     request = requests.require(db, rid, recall, 'queued')
     item = catalog.get(db, rid, request['item'])

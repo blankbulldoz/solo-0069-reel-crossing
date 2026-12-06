@@ -3,7 +3,7 @@ from contextlib import closing, contextmanager
 from pathlib import Path
 
 from .errors import Rejected
-from .schema import DDL
+from .schema import DDL, migrate
 
 
 class Store:
@@ -13,6 +13,7 @@ class Store:
         with closing(sqlite3.connect(self.path, timeout=10)) as db:
             db.execute('PRAGMA journal_mode=WAL')
             db.executescript(DDL)
+            migrate(db)
 
     @contextmanager
     def transaction(self, write=False):

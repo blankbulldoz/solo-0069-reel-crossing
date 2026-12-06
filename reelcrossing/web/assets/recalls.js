@@ -38,13 +38,33 @@ export function candidatePanel(response, submit) {
   const head = node('div', null, 'section-head');
   head.append(node('h3', `取回 #${response.recall} · ${response.reel} · ${response.bytes} 字节`),
       action('收起', () => {panel.hidden = true;}));
+  const armMode = response.arm?.mode === 'shared_arm';
   const rows = response.candidates.map(row => {
     const {cost, until} = row.plan;
-    const text = row.blocked.map(reason => blocked[reason]).join('、');
-    const decision = text || (row.late ? '预计超过目标' : '可分派');
+    const reasonText = row.blocked.map(reason => blocked[reason] || reason).join('、');
+    const canSubmit = armMode ? Boolean(row.arm_routable) : row.blocked.length === 0;
+    let decision;
+    let warn = false;
+    if (armMode && row.blocked.length && row.arm_routable) {
+      const route = (row.arm_route || [])
+        .map(move => `${move.drive}${move.move === 'unload' ? '卸' : '装'}${move.reel}`).join(' → ');
+      decision = `${reasonText}；共享臂路线：${route}，可分派后排程`;
+    } else if (reasonText) {
+      decision = reasonText;
+      warn = true;
+    } else {
+      decision = row.late ? '预计超过目标' : '可分派';
+      warn = Boolean(row.late);
+    }
+    const decisionCell = node('span', decision, warn ? 'warn' : null);
+    if (armMode && row.arm_route && row.arm_route.length) {
+      decisionCell.title = row.arm_route.map(move => `${move.move} ${move.drive} ${move.reel}`).join('; ');
+    }
+    const operation = canSubmit
+      ? action(armMode && row.blocked.length ? '臂程分派' : '分派', () => submit(row.drive))
+      : '—';
     return [row.drive, `${cost.unload} / ${cost.load} / ${cost.seek} / ${cost.read}`, until,
-        node('span',decision,row.late || text ? 'warn' : null),
-        text ? '—' : action('分派', () => submit(row.drive))];
+        decisionCell, operation];
   });
   panel.replaceChildren(head, node('div',null,'table-wrap'));
   panel.lastChild.append(table(['驱动','卸 / 装 / 定 / 读','完成','资格','操作'],rows,''));
