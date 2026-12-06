@@ -49,7 +49,13 @@ def close(db, run, recall, from_state, to_state):
     note(db, run['id'], run['tick'], to_state, recall=recall)
 
 
-def layout(db, run):
+def layout(db, run, pending=None):
     rows = db.execute(f'''SELECT {FIELDS} FROM recalls WHERE run=?
                          ORDER BY state != 'queued', priority, id''', (run,))
-    return [{**dict(row), 'failure': json.loads(row['failure']) if row['failure'] else None} for row in rows]
+    result = []
+    for row in rows:
+        item = {**dict(row), 'failure': json.loads(row['failure']) if row['failure'] else None}
+        if pending and row['id'] in pending:
+            item['withdrawal'] = pending[row['id']]
+        result.append(item)
+    return result

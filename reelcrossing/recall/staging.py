@@ -16,19 +16,19 @@ def reserve(db, run, recall, bytes_needed):
 
 
 def discard(db, run, recall):
-    db.execute('DELETE FROM staging WHERE run=? AND recall=?', (run, recall))
+    db.execute('DELETE FROM staging WHERE run=? AND recall=?', (run['id'], recall))
 
 
 def publish(db, run, recall, body):
-    db.execute('UPDATE staging SET body=? WHERE run=? AND recall=?', (body, run, recall))
+    db.execute('UPDATE staging SET body=? WHERE run=? AND recall=?', (body, run['id'], recall))
 
 
 def download(db, run, recall):
-    request = requests.require(db, run, recall, 'ready')
-    row = db.execute('SELECT body FROM staging WHERE run=? AND recall=?', (run, recall)).fetchone()
+    request = requests.require(db, run['id'], recall, 'ready')
+    row = db.execute('SELECT body FROM staging WHERE run=? AND recall=?', (run['id'], recall)).fetchone()
     return request['item'], row['body']
 
 
 def release(db, run, recall):
     requests.close(db, run, recall, 'ready', 'released')
-    discard(db, run['id'], recall)
+    discard(db, run, recall)

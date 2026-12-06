@@ -38,7 +38,7 @@ def route(handler):
     if verb == 'POST':
         if match := re.fullmatch(RUN + '/(queue|tick)', path):
             return handler.json(app.command(match.group(1), match.group(2), handler.body()))
-        if match := re.fullmatch(RUN + RECALL + '/(assign|cancel|release)', path):
+        if match := re.fullmatch(RUN + RECALL + '/(assign|cancel|release|reclaim)', path):
             return handler.json(app.command(match.group(1), match.group(3), handler.body(), int(match.group(2))))
         if match := re.fullmatch(RUN + '/drives' + LABEL + '/eject', path):
             return handler.json(app.command(match.group(1), 'eject', handler.body(), match.group(2)))

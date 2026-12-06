@@ -3,7 +3,8 @@ import json
 from ..errors import Rejected
 from ..journal import note
 from ..library import catalog, drives, media
-from . import offers, staging
+from ..store import run_row
+from . import offers, staging, withdrawals
 
 
 def assign(db, run, recall, drive):
@@ -38,18 +39,19 @@ def eject(db, run, drive):
     return until
 
 
-def finish(db, run, task):
+def finish(db, rid, task):
     drive, recall, target, tick = (task[key] for key in ('drive', 'recall', 'target', 'until'))
-    db.execute('DELETE FROM tasks WHERE run=? AND drive=?', (run, drive))
+    db.execute('DELETE FROM tasks WHERE run=? AND drive=?', (rid, drive))
     if recall is None:
-        db.execute('UPDATE drives SET reel=NULL,head=0 WHERE run=? AND id=?', (run, drive))
-        note(db, run, tick, 'ejected', drive=drive)
+        db.execute('UPDATE drives SET reel=NULL,head=0 WHERE run=? AND id=?', (rid, drive))
+        note(db, rid, tick, 'ejected', drive=drive)
         return
     plan = json.loads(task['plan'])
-    row = db.execute('SELECT item,deadline FROM recalls WHERE run=? AND id=?', (run, recall)).fetchone()
-    item = catalog.get(db, run, row['item'])
-    body, failure = media.read(db, run, item)
-    db.execute('UPDATE drives SET reel=?,head=? WHERE run=? AND id=?', (target, plan['end'], run, drive))
+    row = db.execute('SELECT item,deadline FROM recalls WHERE run=? AND id=?', (rid, recall)).fetchone()
+    item = catalog.get(db, rid, row['item'])
+    body, failure = media.read(db, rid, item)
+    db.execute('UPDATE drives SET reel=?,head=? WHERE run=? AND id=?', (target, plan['end'], rid, drive))
+    run = run_row(db, rid)
     if failure is None:
         staging.publish(db, run, recall, body)
         state = 'ready'
@@ -57,6 +59,15 @@ def finish(db, run, task):
         staging.discard(db, run, recall)
         state = 'failed'
     db.execute('UPDATE recalls SET state=?,finished=?,failure=? WHERE run=? AND id=?',
-               (state, tick, json.dumps(failure) if failure else None, run, recall))
-    note(db, run, tick, state, recall=recall, drive=drive, reel=target, head=plan['end'],
+               (state, tick, json.dumps(failure) if failure else None, rid, recall))
+    note(db, rid, tick, state, recall=recall, drive=drive, reel=target, head=plan['end'],
          issue=failure, late=row['deadline'] is not None and tick > row['deadline'])
+
+
+def settle(db, run, task, tick):
+    """同刻归集：登记撤回在安全点生效，否则按自然完成发布或失败。"""
+    rid = run['id']
+    if task['recall'] is not None and withdrawals.pending(db, rid, task['recall']) is not None:
+        return withdrawals.apply_at(db, run, task, tick)
+    finish(db, rid, task)
+    return None

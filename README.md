@@ -36,7 +36,8 @@ python3 -m reelcrossing
 | POST | `/runs/<run>/queue` | `item`，可选 `priority`（1 紧急，3 低）及 `deadline` |
 | GET | `/runs/<run>/recalls/<recall>/offers` | 候选、成本和当前修订 |
 | POST | `/runs/<run>/recalls/<recall>/assign` | 指定 `drive` 和候选的 `revision` |
-| POST | `/runs/<run>/recalls/<recall>/cancel`、`/runs/<run>/recalls/<recall>/release` | 撤回待分派或释放已发布的暂存 |
+| POST | `/runs/<run>/recalls/<recall>/cancel`、`/runs/<run>/recalls/<recall>/release` | 撤回（排队直接取消；执行中登记安全点撤回，可带 `successor`）或释放已发布暂存 |
+| POST | `/runs/<run>/recalls/<recall>/reclaim` | 撤销一笔等待安全点生效的撤回 |
 | GET | `/runs/<run>/recalls/<recall>/bytes` | 已发布的真实字节 |
 | POST | `/runs/<run>/tick` | 可选 `ticks`；空表推进到下一完成点 |
 | POST | `/runs/<run>/drives/<drive>/eject` | 安排空闲驱动卸卷 |
@@ -49,4 +50,14 @@ python3 -m compileall -q reelcrossing
 python3 examples/desk_walk.py all
 ```
 
-演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget` 或 `recovery`。产品规则见 `PROJECT_SPEC.md`。正式自动化测试套件暂缓。
+演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget`、`recovery`、`swap_withdraw` 或 `read_withdraw`。产品规则见 `PROJECT_SPEC.md`。正式自动化测试套件暂缓。
+
+## 执行中撤回与接替
+
+执行中的取回不能瞬间打断，`cancel` 会登记一笔撤回并返回承诺的安全点：
+
+- 换卷任务在**卸卷完成刻**给出安全点。该刻旧卷已归还架、目标卷尚未挂载，卷归属可证明；驱动落到空仓、带头归零。
+- 读带开始后只在**读段边界刻**停下，边界由 `read_rate` 与已读物理字节确定，带头 = 对象起点 + 已读字节数。定位段内部不设安全点。
+- 安全点刻严格晚于登记刻且永不等于动作自然完成刻；同刻自然完成优先，不会出现既发布又按取消回收。
+- 请求体可选 `successor`，指向另一笔已排队取回。安全点生效的同一事务按当时的卷归属、隔离与暂存条件重算：合格立即分派（从安全点的实际卷和带头重新计成本），不合格保持排队并在操作记录给出 `successor_blocked` 原因。
+- 撤回件不产生下载，暂存预留在撤回实际生效时回收。生效前可用 `reclaim` 撤销撤回，让原任务继续到自然完结。

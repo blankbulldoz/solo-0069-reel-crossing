@@ -2,7 +2,7 @@ from . import projection
 from .errors import Rejected
 from .fields import number, obj
 from .library import intake, stock
-from .recall import clock, execution, offers, requests, staging
+from .recall import clock, execution, offers, requests, staging, withdrawals
 from .store import run_row
 
 
@@ -29,8 +29,8 @@ class Workbench:
 
     def download(self, rid, recall):
         with self.store.transaction() as db:
-            run_row(db, rid)
-            return staging.download(db, rid, recall)
+            run = run_row(db, rid)
+            return staging.download(db, run, recall)
 
     def command(self, rid, action, data, key=None):
         data = obj(data, '操作参数')
@@ -52,7 +52,17 @@ def apply(db, run, action, data, key):
             raise Rejected('stale_offer', '演练已变化，请重新预览候选', 409)
         return execution.assign(db, run, key, data.get('drive'))
     if action == 'cancel':
-        return requests.close(db, run, key, 'queued', 'cancelled')
+        row = requests.get(db, run['id'], key)
+        if row['state'] == 'queued':
+            return cancel_queued(db, run, key)
+        if row['state'] == 'running':
+            successor = data.get('successor')
+            if successor is not None:
+                successor = number(successor, '接替取回', 1, 2**63 - 1)
+            return withdrawals.register(db, run, key, successor)
+        raise Rejected('recall_state', '当前取回状态不允许此动作', 409)
+    if action == 'reclaim':
+        return withdrawals.reclaim(db, run, key)
     if action == 'release':
         return staging.release(db, run, key)
     if action == 'eject':
@@ -60,3 +70,8 @@ def apply(db, run, action, data, key):
     if action in ('isolate', 'return'):
         return stock.change(db, run, key, action == 'isolate')
     raise Rejected('action', '未找到该操作', 404)
+
+
+def cancel_queued(db, run, key):
+    requests.close(db, run, key, 'queued', 'cancelled')
+    return {'recall': key, 'state': 'cancelled'}

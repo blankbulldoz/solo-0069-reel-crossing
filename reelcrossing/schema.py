@@ -43,6 +43,14 @@ CREATE TABLE IF NOT EXISTS staging (
     run TEXT NOT NULL, recall INTEGER NOT NULL, bytes INTEGER NOT NULL, body BLOB,
     PRIMARY KEY (run,recall), FOREIGN KEY (run,recall) REFERENCES recalls(run,id)
 );
+CREATE TABLE IF NOT EXISTS withdrawals (
+    run TEXT NOT NULL, recall INTEGER NOT NULL, successor INTEGER,
+    point TEXT NOT NULL, at_tick INTEGER NOT NULL, reel TEXT, head INTEGER,
+    PRIMARY KEY (run,recall),
+    FOREIGN KEY (run,recall) REFERENCES recalls(run,id) ON DELETE CASCADE,
+    FOREIGN KEY (run,successor) REFERENCES recalls(run,id) ON DELETE SET NULL,
+    FOREIGN KEY (run,reel) REFERENCES reels(run,id)
+);
 CREATE TABLE IF NOT EXISTS journal (
     seq INTEGER PRIMARY KEY, run TEXT NOT NULL REFERENCES runs(id),
     tick INTEGER NOT NULL, kind TEXT NOT NULL, detail TEXT NOT NULL

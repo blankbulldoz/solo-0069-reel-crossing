@@ -3,7 +3,28 @@ import {api} from './net.js';
 
 const labels = {queued:'待分派',running:'执行中',ready:'可下载',failed:'失败',released:'已释放',cancelled:'已撤回'};
 const priority = {1:'紧急', 2:'常规',3:'低'};
-const blocked = {drive_busy:'驱动正忙',reel_isolated:'卷已隔离',reel_claimed:'卷被其他驱动持有',staging_full:'暂存不足',clock_limit:'超出逻辑钟上限'};
+const blocked = {drive_busy:'驱动正忙',reel_isolated:'卷已隔离',reel_claimed:'卷被其他驱动持有',staging_full:'暂存不足',clock_limit:'超出逻辑钟上限',successor_not_queued:'接替已不在队列'};
+const pointLabel = {unloaded:'卸卷安全点', read:'读带安全点'};
+
+function successorOptions(workspace, current) {
+  const waiting = workspace.recalls.filter(row => row.state === 'queued' && row.id !== current);
+  return [new Option('不安排接替', ''), ...waiting.map(row => new Option(`#${row.id} ${row.item}`, row.id))];
+}
+
+function withdrawForm(workspace, row, command) {
+  const form = node('form', null, 'withdraw-form');
+  const select = node('select');
+  select.append(...successorOptions(workspace, row.id));
+  const button = action('撤回', null);
+  button.type = 'submit';
+  form.append(select, button);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const payload = select.value ? {successor: Number(select.value)} : {};
+    command(`/recalls/${row.id}/cancel`, payload);
+  });
+  return form;
+}
 
 export function queue(workspace, preview, command) {
   const form = $('queue');
@@ -21,6 +42,12 @@ export function queue(workspace, preview, command) {
     const base = `/recalls/${row.id}`;
     const actions = node('div', null, 'inline-actions');
     if (row.state === 'queued') actions.append(action('候选', () => preview(row.id)), action('撤回', () => command(`${base}/cancel`)));
+    if (row.state === 'running' && !row.withdrawal) actions.append(withdrawForm(workspace, row, command));
+    if (row.withdrawal) {
+      const w = row.withdrawal;
+      actions.append(node('span', `${pointLabel[w.point]} · ${w.at_tick} 刻`, 'pill running'),
+          action('撤销撤回', () => command(`${base}/reclaim`)));
+    }
     if (row.state === 'ready') {
       const link = node('a', '下载');
       link.href = `${api}/runs/${workspace.id}${base}/bytes`;
