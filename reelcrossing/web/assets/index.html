@@ -16,6 +16,7 @@
         <select id="runs" aria-label="打开已有演练"></select>
         <button id="import" type="button">导入卷库</button>
         <button id="sample" type="button">新建样例</button>
+        <button id="trial-sample" type="button">新建试排样例</button>
       </div>
     </div>
   </header>
@@ -56,6 +57,32 @@
             <button class="primary">加入队列</button>
           </form>
           <div id="offers" class="offers" hidden></div>
+          <div id="trial" class="offers trial" hidden>
+            <div class="section-head"><h3 id="trial-title">短窗试排</h3></div>
+            <form id="trial-form" class="trial-form">
+              <fieldset>
+                <legend>需要保护的待取回（可多选）</legend>
+                <div id="trial-protect" class="check-list"></div>
+              </fieldset>
+              <label>观察结束刻<input name="observe" type="number" min="1" max="1000000000000" required></label>
+              <label>试排预算（搜索节点，可选）<input name="budget" type="number" min="1" max="100000" placeholder="默认 2000"></label>
+              <fieldset>
+                <legend>已获准的暂存释放计划（只把这些释放计入容量）</legend>
+                <div id="trial-releases" class="release-list"></div>
+                <button type="button" id="trial-add-release" class="tiny">增加一条释放</button>
+              </fieldset>
+              <fieldset>
+                <legend>已获准的卸卷计划（可选，试排内模拟真实卸卷动作）</legend>
+                <div id="trial-ejects" class="release-list"></div>
+                <button type="button" id="trial-add-eject" class="tiny">增加一条卸卷</button>
+              </fieldset>
+              <div class="trial-actions">
+                <button class="primary" type="submit">开始短窗试排</button>
+                <button type="button" id="trial-close">收起</button>
+              </div>
+            </form>
+            <div id="trial-result"></div>
+          </div>
           <div id="queue-body" class="table-wrap"></div>
         </section>
         <section class="media-panel" aria-labelledby="media-title">

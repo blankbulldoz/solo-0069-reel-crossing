@@ -33,11 +33,12 @@ export function queue(workspace, preview, command) {
   $('queue-body').replaceChildren(table(['对象','优先级','目标','状态','操作'], rows, '还没有取回请求。'));
 }
 
-export function candidatePanel(response, submit) {
+export function candidatePanel(response, submit, openTrial) {
   const panel = $('offers');
   const head = node('div', null, 'section-head');
   head.append(node('h3', `取回 #${response.recall} · ${response.reel} · ${response.bytes} 字节`),
       action('收起', () => {panel.hidden = true;}));
+  const trialButton = action('短窗试排', () => openTrial());
   const rows = response.candidates.map(row => {
     const {cost, until} = row.plan;
     const text = row.blocked.map(reason => blocked[reason]).join('、');
@@ -46,8 +47,9 @@ export function candidatePanel(response, submit) {
         node('span',decision,row.late || text ? 'warn' : null),
         text ? '—' : action('分派', () => submit(row.drive))];
   });
-  panel.replaceChildren(head, node('div',null,'table-wrap'));
-  panel.lastChild.append(table(['驱动','卸 / 装 / 定 / 读','完成','资格','操作'],rows,''));
+  panel.replaceChildren(head, node('div',null,'table-wrap'), node('div',null,'trial-entry'));
+  panel.lastChild.append(trialButton, node('span', '提交前先验算受保护急件与暂存释放', 'trial-hint'));
+  panel.children[1].append(table(['驱动','卸 / 装 / 定 / 读','完成','资格','操作'],rows,''));
   panel.hidden = false;
   head.querySelector('button').focus();
 }

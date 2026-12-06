@@ -1,7 +1,7 @@
 import re
 from urllib.parse import urlsplit
 
-from ..demo import manifest
+from ..demo import manifest, trial_manifest
 from ..errors import Rejected
 
 
@@ -21,6 +21,8 @@ def route(handler):
     path = path[len(PREFIX):]
     if path == '/sample' and verb == 'GET':
         return handler.json(manifest())
+    if path == '/sample/trial' and verb == 'GET':
+        return handler.json(trial_manifest())
     if path == '/runs':
         if verb == 'GET':
             return handler.json(app.runs())
@@ -38,8 +40,11 @@ def route(handler):
     if verb == 'POST':
         if match := re.fullmatch(RUN + '/(queue|tick)', path):
             return handler.json(app.command(match.group(1), match.group(2), handler.body()))
-        if match := re.fullmatch(RUN + RECALL + '/(assign|cancel|release)', path):
-            return handler.json(app.command(match.group(1), match.group(3), handler.body(), int(match.group(2))))
+        if match := re.fullmatch(RUN + RECALL + '/(assign|cancel|release|trial)', path):
+            name = match.group(3)
+            if name == 'trial':
+                return handler.json(app.trial(match.group(1), int(match.group(2)), handler.body()))
+            return handler.json(app.command(match.group(1), name, handler.body(), int(match.group(2))))
         if match := re.fullmatch(RUN + '/drives' + LABEL + '/eject', path):
             return handler.json(app.command(match.group(1), 'eject', handler.body(), match.group(2)))
         if match := re.fullmatch(RUN + '/reels' + LABEL + '/(isolate|return)', path):

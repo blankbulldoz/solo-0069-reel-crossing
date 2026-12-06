@@ -2,10 +2,12 @@ import {$} from './dom.js';
 import {request} from './net.js';
 import {drives, reels, staging} from './media.js';
 import {candidatePanel, queue} from './recalls.js';
+import {bindTrial, openTrial, renderTrial} from './whatif.js';
 import {journal} from './journal.js';
 
 let workspace;
 let busy = false;
+let lastOffer = null;
 const dialog = $('import-dialog');
 
 function report(message) {
@@ -33,11 +35,13 @@ function draw(view) {
   $('run-title').textContent = view.title;
   $('tick').textContent = view.tick;
   $('offers').hidden = true;
+  $('trial').hidden = true;
   drives(view, command);
   reels(view, command);
   staging(view.staging);
   queue(view, preview, command);
   journal(view.journal);
+  bindTrial(view, submitTrial);
 }
 
 async function refreshIndex(id) {
@@ -64,7 +68,18 @@ function preview(id) {
   return operate(async () => {
     const base = `/recalls/${id}`;
     const offer = await request(current() + base + '/offers');
-    candidatePanel(offer, drive => command(base + '/assign',{drive,revision:offer.revision}));
+    lastOffer = offer;
+    candidatePanel(offer, drive => command(base + '/assign',{drive,revision:offer.revision}),
+        () => openTrial(workspace, offer));
+  });
+}
+
+async function submitTrial(offer, payload) {
+  await operate(async () => {
+    const path = `/recalls/${offer.recall}/trial`;
+    const response = await request(current() + path, payload);
+    renderTrial(response, response.revision !== offer.revision);
+    lastOffer = await request(current() + `/recalls/${offer.recall}/offers`);
   });
 }
 
@@ -75,10 +90,18 @@ function sample() {
   });
 }
 
+function trialSample() {
+  return operate(async () => {
+    const result = await request('/runs', await request('/sample/trial'));
+    await refreshIndex(result.id);
+  });
+}
+
 $('runs').addEventListener('change', event => operate(async () => {
   draw(event.target.value ? await request(`/runs/${event.target.value}`) : null);
 }));
 $('sample').addEventListener('click', sample);
+$('trial-sample').addEventListener('click', trialSample);
 $('start-sample').addEventListener('click', sample);
 $('next').addEventListener('click', () => command('/tick'));
 $('advance').addEventListener('submit', event => {

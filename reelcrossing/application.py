@@ -2,7 +2,7 @@ from . import projection
 from .errors import Rejected
 from .fields import number, obj
 from .library import intake, stock
-from .recall import clock, execution, offers, requests, staging
+from .recall import clock, execution, offers, requests, staging, whatif
 from .store import run_row
 
 
@@ -26,6 +26,10 @@ class Workbench:
     def offers(self, rid, recall):
         with self.store.transaction() as db:
             return offers.candidates(db, run_row(db, rid), recall)
+
+    def trial(self, rid, recall, data):
+        with self.store.transaction() as db:
+            return whatif.examine(db, run_row(db, rid), recall, data)
 
     def download(self, rid, recall):
         with self.store.transaction() as db:
