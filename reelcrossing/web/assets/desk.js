@@ -2,6 +2,7 @@ import {$} from './dom.js';
 import {request} from './net.js';
 import {drives, reels, staging} from './media.js';
 import {candidatePanel, queue} from './recalls.js';
+import {writes, bindForm} from './writes.js';
 import {journal} from './journal.js';
 
 let workspace;
@@ -23,6 +24,7 @@ async function operate(work, failure = report) {
 }
 
 const current = () => `/runs/${workspace.id}`;
+const get = path => request(current() + path);
 
 function draw(view) {
   workspace = view;
@@ -37,6 +39,7 @@ function draw(view) {
   reels(view, command);
   staging(view.staging);
   queue(view, preview, command);
+  writes(view, get, command);
   journal(view.journal);
 }
 
@@ -108,4 +111,5 @@ $('import-form').addEventListener('submit', event => {
     dialog.close();
   }, importError);
 });
+bindForm(command);
 operate(() => refreshIndex());

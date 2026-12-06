@@ -60,10 +60,22 @@
         </section>
         <section class="media-panel" aria-labelledby="media-title">
           <div class="section-head"><h2 id="media-title">卷位图</h2><span>字节偏移</span></div>
-          <div class="map-legend"><span>归档对象</span><span>介质坏段</span><span>卷尾余量</span></div>
+          <div class="map-legend"><span>归档对象</span><span>介质坏段</span><span>写入预约</span><span>卷尾余量</span></div>
           <div id="reels"></div>
         </section>
       </div>
+      <section class="write-panel" aria-labelledby="write-title">
+        <div class="section-head"><h2 id="write-title">顺序写入</h2><span id="write-summary"></span></div>
+        <form id="write-form" class="queue-form">
+          <label>对象编号<input name="item" required placeholder="如 drill-object-1"></label>
+          <label class="grow">完整内容（十六进制）<input name="content_hex" required spellcheck="false" placeholder="连续 hex，如 0a1bff"></label>
+          <label>预期摘要（可选）<input name="sha256" placeholder="64 位 sha256"></label>
+          <label class="grow">备选卷（按序，逗号分隔）<input name="reels" required placeholder="RC-71, RC-82"></label>
+          <button class="primary">提交顺序写入</button>
+        </form>
+        <div id="write-offers" class="offers" hidden></div>
+        <div id="write-body" class="table-wrap"></div>
+      </section>
       <details class="journal-panel" open>
         <summary>操作记录 <span>最近 60 项</span></summary>
         <div id="journal" class="table-wrap"></div>

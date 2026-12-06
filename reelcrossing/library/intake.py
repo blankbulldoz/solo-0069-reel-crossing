@@ -31,5 +31,7 @@ def open_run(db, value):
                    [{**row, 'run': run} for row in motors])
     db.executemany('INSERT INTO items VALUES(:run,:id,:reel,:start,:size,:digest)',
                    [{**row, 'run': run} for row in contents])
+    db.executemany('INSERT INTO item_parts(run,item,ordinal,reel,start,size) VALUES(?,?,0,?,?,?)',
+                   [(run, row['id'], row['reel'], row['start'], row['size']) for row in contents])
     note(db, run, 0, 'intake', reels=len(media), items=len(contents), drives=len(motors))
     return run

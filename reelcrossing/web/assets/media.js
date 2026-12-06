@@ -45,13 +45,24 @@ export function reels(workspace, command) {
     header.append(node('strong', reel.id), node('span', state, `pill ${isolated ? 'isolated' : ''}`));
     const rail = node('div', null, 'reel-rail');
     const items = workspace.items.filter(item => item.reel === reel.id);
-    rail.setAttribute('aria-label', `${reel.id}，${items.length} 个对象，${reel.faults.length} 段坏区`);
+    const partCount = workspace.items.reduce((sum, item) =>
+      sum + item.parts.filter(part => part.reel === reel.id).length, 0);
+    rail.setAttribute('aria-label', `${reel.id}，${partCount} 段对象，${reel.faults.length} 段坏区，${reel.held.length} 段写入预约`);
     rail.setAttribute('role', 'img');
     rail.append(mark(reel.recorded, reel.capacity, reel.capacity, '未写卷尾', 'blank'));
-    for (const item of items) rail.append(mark(item.start, item.start + item.size, reel.capacity, item.id));
+    for (const item of workspace.items) {
+      for (const part of item.parts.filter(part => part.reel === reel.id)) {
+        rail.append(mark(part.start, part.start + part.size, reel.capacity,
+          item.parts.length > 1 ? `${item.id} 片段 ${part.ordinal + 1}` : item.id));
+      }
+    }
+    for (const span of reel.held) {
+      rail.append(mark(span.start, span.start + span.size, reel.capacity,
+        `写入 #${span.write} 预约 · ${span.item}`, 'held'));
+    }
     for (const [start,end] of reel.faults) rail.append(mark(start,end,reel.capacity,'坏段','fault'));
     const bottom = node('div', null, 'drive-meta');
-    bottom.append(node('span', `${reel.recorded} / ${reel.capacity} 字节`));
+    bottom.append(node('span', `${reel.recorded} / ${reel.capacity} 字节 · 卷尾可用 ${reel.free_tail}`));
     if (!holder) bottom.append(action(isolated ? '归架' : '隔离', () => command(`/reels/${reel.id}/${isolated ? 'return' : 'isolate'}`)));
     card.append(header, rail, bottom);
     return card;

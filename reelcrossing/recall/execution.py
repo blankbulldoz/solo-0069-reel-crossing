@@ -4,6 +4,7 @@ from ..errors import Rejected
 from ..journal import note
 from ..library import catalog, drives, media
 from . import offers, staging
+from ..write import orders
 
 
 def assign(db, run, recall, drive):
@@ -16,10 +17,12 @@ def assign(db, run, recall, drive):
     rid = run['id']
     plan = chosen['plan']
     staging.reserve(db, run, recall, response['bytes'])
-    db.execute('INSERT INTO tasks VALUES(?,?,?,?,?,?)',
-               (rid, drive, recall, response['reel'], plan['until'], json.dumps(plan)))
+    db.execute('''INSERT INTO tasks(run,drive,kind,recall,target,until,plan)
+                  VALUES(?,?, 'recall', ?,?,?,?)''',
+               (rid, drive, recall, plan['legs'][-1]['reel'], plan['until'], json.dumps(plan)))
     db.execute("UPDATE recalls SET state='running' WHERE run=? AND id=?", (rid, recall))
-    note(db, rid, run['tick'], 'dispatched', recall=recall, drive=drive, reel=response['reel'], plan=plan)
+    note(db, rid, run['tick'], 'dispatched', recall=recall, drive=drive,
+         reel=response['reel'], reels=response['reels'], plan=plan)
     return plan
 
 
@@ -33,18 +36,15 @@ def eject(db, run, drive):
     until = run['tick'] + motor['unload']
     if until > 10**12:
         raise Rejected('clock_limit', '逻辑钟已达上限', 409)
-    db.execute('INSERT INTO tasks VALUES(?,?,NULL,NULL,?,?)', (rid, drive, until, '{}'))
+    db.execute('''INSERT INTO tasks(run,drive,kind,target,until,plan)
+                  VALUES(?,?,'eject',NULL,?,?)''', (rid, drive, until, '{}'))
     note(db, rid, run['tick'], 'ejecting', drive=drive, reel=motor['reel'], until=until)
     return until
 
 
-def finish(db, run, task):
-    drive, recall, target, tick = (task[key] for key in ('drive', 'recall', 'target', 'until'))
+def _finish_recall(db, run, task, tick):
+    drive, recall, target = task['drive'], task['recall'], task['target']
     db.execute('DELETE FROM tasks WHERE run=? AND drive=?', (run, drive))
-    if recall is None:
-        db.execute('UPDATE drives SET reel=NULL,head=0 WHERE run=? AND id=?', (run, drive))
-        note(db, run, tick, 'ejected', drive=drive)
-        return
     plan = json.loads(task['plan'])
     row = db.execute('SELECT item,deadline FROM recalls WHERE run=? AND id=?', (run, recall)).fetchone()
     item = catalog.get(db, run, row['item'])
@@ -60,3 +60,16 @@ def finish(db, run, task):
                (state, tick, json.dumps(failure) if failure else None, run, recall))
     note(db, run, tick, state, recall=recall, drive=drive, reel=target, head=plan['end'],
          issue=failure, late=row['deadline'] is not None and tick > row['deadline'])
+
+
+def finish(db, run, task):
+    if task['kind'] == 'eject':
+        drive, tick = task['drive'], task['until']
+        db.execute('DELETE FROM tasks WHERE run=? AND drive=?', (run, drive))
+        db.execute('UPDATE drives SET reel=NULL,head=0 WHERE run=? AND id=?', (run, drive))
+        note(db, run, tick, 'ejected', drive=drive)
+        return
+    if task['kind'] == 'write':
+        orders.finish_part(db, run, task)
+        return
+    _finish_recall(db, run, task, task['until'])

@@ -38,15 +38,29 @@ python3 -m reelcrossing
 | POST | `/runs/<run>/recalls/<recall>/assign` | 指定 `drive` 和候选的 `revision` |
 | POST | `/runs/<run>/recalls/<recall>/cancel`、`/runs/<run>/recalls/<recall>/release` | 撤回待分派或释放已发布的暂存 |
 | GET | `/runs/<run>/recalls/<recall>/bytes` | 已发布的真实字节 |
+| POST | `/runs/<run>/writes` | 顺序写入单：`item`、`content_hex`、可选 `sha256`、有序 `reels` |
+| GET | `/runs/<run>/writes/<write>/offers` | 下一片段的写入候选、成本和修订 |
+| POST | `/runs/<run>/writes/<write>/assign` | 指定 `drive` 和候选 `revision` 分派一个片段 |
+| POST | `/runs/<run>/writes/<write>/abort` | 等待期间中止，保留已落介质字节并释放预约 |
 | POST | `/runs/<run>/tick` | 可选 `ticks`；空表推进到下一完成点 |
 | POST | `/runs/<run>/drives/<drive>/eject` | 安排空闲驱动卸卷 |
 | POST | `/runs/<run>/reels/<reel>/isolate`、`/runs/<run>/reels/<reel>/return` | 隔离或归架 |
+
+### 顺序写入语义
+
+- 只能从各卷已写前缀（`length(image)`）之后追加，按备选卷输入顺序切分；一卷装不下时跨到下一卷续写，片段在对象内连续。
+- 写入单在全部片段落带并通过整件 SHA-256 复核后才写入目录，期间对象不会部分出现。写入单的 `disposition` 给出每片段状态、`written_bytes`、`planned_bytes`、`shortfall`、仍占用的 `held_reels` 与已落带的 `committed_reels`。
+- 待写片段在提交时即预约对应卷尾（卷位图以「写入预约」标出）；片段完成后预约转入已写前缀。已落介质字节不随中止或失败回滚，卷尾容量只增不减。
+- 写带与读带共用驱动和卷归属规则：驱动忙、卷隔离、卷被其他驱动持有都会阻塞候选；卸卷与位移推进到完成刻后才生效。
+- 备选卷尾合计装不下完整内容时，能写多少排多少，最后一片完成后写入单以 `tail_exhausted` 失败，缺口写在处置结果里；一卷可写余量都没有时提交直接以 `no_tail` 拒绝。
+- 片段状态与在途动作持久化，重启后可继续；重复归集不会重写已落带片段。跨卷对象的取回逐卷定位、读带并按原序拼接，再做整件摘要核验。
 
 ## 验证
 
 ```sh
 python3 -m compileall -q reelcrossing
 python3 examples/desk_walk.py all
+python3 examples/write_walk.py all
 ```
 
-演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget` 或 `recovery`。产品规则见 `PROJECT_SPEC.md`。正式自动化测试套件暂缓。
+演练脚本使用临时数据库和动态端口。可以把 `all` 替换为 `workspace`、`intake`、`queue`、`offer`、`assign`、`settle`、`faults`、`download`、`withdraw`、`cartridge`、`budget` 或 `recovery`。写入演练可替换为 `crossing`、`blocked`、`exhaustion` 或 `abort_walk`。产品规则见 `PROJECT_SPEC.md`。正式自动化测试套件暂缓。

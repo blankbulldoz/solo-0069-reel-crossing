@@ -4,6 +4,8 @@ from .fields import number, obj
 from .library import intake, stock
 from .recall import clock, execution, offers, requests, staging
 from .store import run_row
+from .write import offers as write_offers
+from .write import orders
 
 
 class Workbench:
@@ -26,6 +28,10 @@ class Workbench:
     def offers(self, rid, recall):
         with self.store.transaction() as db:
             return offers.candidates(db, run_row(db, rid), recall)
+
+    def write_offers(self, rid, write_id):
+        with self.store.transaction() as db:
+            return write_offers.candidates(db, run_row(db, rid), write_id)
 
     def download(self, rid, recall):
         with self.store.transaction() as db:
@@ -59,4 +65,13 @@ def apply(db, run, action, data, key):
         return {'until': execution.eject(db, run, key)}
     if action in ('isolate', 'return'):
         return stock.change(db, run, key, action == 'isolate')
+    if action == 'writes':
+        return {'write': orders.submit(db, run, data)}
+    if action == 'write_assign':
+        revision = number(data.get('revision'), '候选修订', 0, 2**63 - 1)
+        if revision != run['revision']:
+            raise Rejected('stale_offer', '演练已变化，请重新预览候选', 409)
+        return orders.assign(db, run, key, data.get('drive'))
+    if action == 'write_abort':
+        return {'write': orders.abort(db, run, key)}
     raise Rejected('action', '未找到该操作', 404)

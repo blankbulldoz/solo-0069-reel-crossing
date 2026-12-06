@@ -27,5 +27,25 @@ def get(db, run, item):
     return row
 
 
+def parts(db, run, item):
+    rows = db.execute('''SELECT reel,start,size FROM item_parts
+                         WHERE run=? AND item=? ORDER BY ordinal''', (run, item)).fetchall()
+    if not rows:
+        raise Rejected('item_missing', '未找到归档对象', 404)
+    return [dict(row) for row in rows]
+
+
 def layout(db, run):
-    return [dict(row) for row in db.execute('SELECT id,reel,start,size,digest FROM items WHERE run=? ORDER BY reel,start', (run,))]
+    rows = db.execute('SELECT id,reel,start,size,digest FROM items WHERE run=? ORDER BY reel,start', (run,))
+    part_rows = db.execute('SELECT item,ordinal,reel,start,size FROM item_parts WHERE run=? ORDER BY item,ordinal', (run,))
+    part_map = {}
+    for row in part_rows:
+        part_map.setdefault(row['item'], []).append({'reel': row['reel'], 'start': row['start'],
+                                                      'size': row['size'], 'ordinal': row['ordinal']})
+    result = []
+    for row in rows:
+        item = dict(row)
+        item['parts'] = part_map.get(row['id'], [{'reel': row['reel'], 'start': row['start'],
+                                                   'size': row['size'], 'ordinal': 0}])
+        result.append(item)
+    return result
